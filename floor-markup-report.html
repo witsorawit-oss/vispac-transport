@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 29</title>
+<title>Floor Markup Report · rev 30</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 29</span>
+    Markup Report <span class="rev-tag">rev 30</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 29';
+const APP_REV='rev 30';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -10432,6 +10432,183 @@ renderPrintPick=(function(prev){ return function(){
     div.innerHTML=`<b style="color:#e8a33a">⚠ ควรตรวจก่อนพิมพ์</b><ul style="margin:4px 0 0 18px;padding:0">${L.map(t=>`<li>${prEsc(t)}</li>`).join('')}</ul><div style="margin-top:4px;color:var(--text2)">ยังพิมพ์ได้ตามปกติ — รายงานจะมีเครื่องหมาย ⚠ ที่จุดเหล่านี้</div>`;
     body.appendChild(div); }catch(e){ console.warn('rev29 เตือนก่อนพิมพ์',e); }
 }; })(renderPrintPick);
+
+</script>
+<script>
+// ══════ rev 30: สารบัญจุดงาน — ดูทุกจุดของทุกหมวดในตารางเดียว แก้ห้อง/พื้นที่/วันที่/รายการ BOQ ได้ในตาราง · ช่องตรวจ · ปุ่มไปที่จุด ══════
+let r30Tab=null, r30Page='', r30Bad=false;
+const r30Css=document.createElement('style');
+r30Css.textContent=`
+.r30-ov{position:fixed;inset:0;background:var(--bg,#14171c);z-index:9000;display:flex;flex-direction:column;color:var(--text)}
+.r30-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.r30-hd h3{margin:0;font-size:18px}
+.r30-hd .s{color:var(--text2);font-size:13px}
+.r30-x{margin-left:auto;width:44px;height:44px;border-radius:10px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:20px;cursor:pointer}
+.r30-tabs{display:flex;gap:6px;padding:10px 14px 0;background:var(--bg2);overflow-x:auto;flex-shrink:0}
+.r30-tab{min-height:44px;padding:0 14px;border:1px solid var(--border2);border-bottom:none;border-radius:10px 10px 0 0;background:var(--bg3);color:var(--text2);font-size:15px;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.r30-tab.on{background:var(--bg);color:var(--text);font-weight:700}
+.r30-tab .d{width:11px;height:11px;border-radius:3px}
+.r30-tab .n{background:var(--border2);border-radius:9px;padding:0 7px;font-size:13px;color:var(--text)}
+.r30-tab .w{color:#e06c5c;font-size:13px}
+.r30-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.r30-bar select{min-height:44px;font-size:15px;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:9px;padding:0 10px}
+.r30-bar label{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border2);border-radius:9px;background:var(--bg3);cursor:pointer;font-size:15px}
+.r30-bar label input{width:20px;height:20px}
+.r30-bar .i{color:var(--text2);font-size:13.5px}
+.r30-wrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.r30-wrap table{border-collapse:collapse;width:100%;min-width:1060px}
+.r30-wrap th{position:sticky;top:0;background:var(--bg2);color:var(--text2);font-weight:600;font-size:13.5px;text-align:left;padding:9px 8px;border-bottom:1px solid var(--border2);z-index:2}
+.r30-wrap td{padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.r30-wrap tr.pg td{background:var(--bg3);color:var(--text2);font-size:13.5px;font-weight:700;padding:8px}
+.r30-wrap tr.pg td b{color:var(--text)}
+.r30-wrap tr.bad td{background:rgba(224,108,92,.10)}
+.r30-wrap .no{font-weight:700;font-size:15px;white-space:nowrap}
+.r30-f{background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px;height:40px;font-size:15px;padding:0 9px;width:100%}
+.r30-f:focus{outline:2px solid var(--accent);border-color:transparent}
+.r30-f.a{text-align:right;width:110px}
+.r30-f.dt{width:150px}
+.r30-f.empty{border-color:#e06c5c}
+.r30-chips{display:flex;flex-wrap:wrap;gap:5px}
+.r30-chip{min-height:36px;max-width:260px;padding:0 10px;border-radius:18px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.r30-chip.on{background:rgba(61,214,140,.16);border-color:#3dd68c;color:var(--text)}
+.r30-chip.on::before{content:"✓";color:#3dd68c;font-weight:700}
+.r30-chk{font-size:13px;line-height:1.35}
+.r30-chk .ok{color:#3dd68c}
+.r30-chk .e{color:#e06c5c;display:block}
+.r30-go{min-width:44px;height:40px;border-radius:9px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:17px;cursor:pointer}
+.r30-wrap tfoot td{position:sticky;bottom:0;background:var(--bg2);border-top:2px solid var(--border2);font-weight:700;padding:10px 8px}
+.r30-wrap tfoot .c{display:inline-block;margin-right:28px}
+.r30-wrap tfoot .s{color:var(--text2);font-weight:400;font-size:13px}
+.r30-empty{padding:40px 14px;color:var(--text2);text-align:center}
+.r30-back{position:fixed;right:16px;bottom:84px;z-index:8500;min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer}
+`;
+document.head.appendChild(r30Css);
+function r30Layers(){ return LAYERS.filter(l=>l.key!=='plan'&&l.key!=='deliv'&&l.key!=='issue'); }
+function r30Mks(lk){ return wmk().filter(m=>m.layer===lk); }
+function r30Chips(lk,m){ // รายการ BOQ หน่วยพื้นที่ของหมวดนี้ + รายการที่จุดนี้ติ๊กไว้อยู่แล้ว
+  let map={}; try{ map=itemLayerMap(); }catch(_){}
+  const cur=m?mkItems(m).map(x=>String(x.id)):[];
+  return poItems.filter(it=>(map[it.id]===lk&&isAreaUnit(it.unit))||cur.includes(String(it.id)));
+}
+function r30ItemLabel(lk,it){ // เลขรายการ + ส่วนที่ทำให้แยกออกจากกันได้ (เลขพื้น หรือชื่อที่ตัดคำขึ้นต้นซ้ำออก)
+  const its=r30Chips(lk,null), i=its.findIndex(x=>x.id===it.id), no=i>=0?`${layerNo(lk)}.${i+1} `:'';
+  try{ if(typeof r28Refs==='function'){ const r=r28Refs(it.name); if(r.any)return no+(r.inc.length?'พื้น '+r.inc.join(','):'ไม่รวมพื้น '+r.exc.join(','))+(r.cove?' ขึ้นผนัง':''); } }catch(_){}
+  const nm=s=>String(s||'').replace(/\s+/g,' ').trim();
+  let pre=''; if(its.length>1){ pre=nm(its[0].name); its.forEach(x=>{ const t=nm(x.name); let k=0; while(k<pre.length&&k<t.length&&pre[k]===t[k])k++; pre=pre.slice(0,k); }); }
+  const rest=nm(it.name).slice(pre.length).replace(/^[\s(),\-]+/,'')||nm(it.name);
+  return no+rest.slice(0,26);
+}
+function r30Problems(m){
+  const e=[], a=parseFloat(m.area)||0;
+  if(!(a>0))e.push('ไม่มีพื้นที่');
+  if(!m.end)e.push('ไม่มีวันเสร็จ');
+  let ids=new Set(); try{ ids=new Set(layerItems(m.layer).map(i=>String(i.id))); }catch(_){}
+  if(ids.size&&m.end&&a>0&&!mkItems(m).some(x=>ids.has(String(x.id))))e.push('ยังไม่ติ๊กรายการ BOQ');
+  try{ const pa=r29SheetArea(m.page); if(pa>0&&m.end&&r29DoneArea(m.page,m.layer,todayISO())/pa*100>=100.05)e.push(`รวมแผ่นนี้เกินพื้นที่ตามแบบ (${fmtQ(pa)})`); }catch(_){}
+  return e;
+}
+function openPointIndex(lk){
+  try{ closeMenus(); }catch(_){}
+  document.querySelectorAll('.r30-back').forEach(e=>e.remove());
+  const Ls=r30Layers();
+  r30Tab=lk||(Ls.some(l=>l.key===activeLayer)?activeLayer:(Ls[0]||{}).key);
+  let ov=document.getElementById('r30Ov');
+  if(!ov){ ov=document.createElement('div'); ov.id='r30Ov'; ov.className='r30-ov'; document.body.appendChild(ov); }
+  ov.style.display='flex';
+  r30Render();
+}
+function closePointIndex(){ const ov=document.getElementById('r30Ov'); if(ov)ov.style.display='none'; }
+function r30Render(){
+  const ov=document.getElementById('r30Ov'); if(!ov||ov.style.display==='none')return;
+  const esc=prEsc, Ls=r30Layers(), l=LAYERS.find(x=>x.key===r30Tab)||Ls[0]; if(!l){ov.innerHTML='';return;}
+  const keepScroll=(ov.querySelector('.r30-wrap')||{}).scrollTop||0;
+  const all=r30Mks(l.key), pages=[...new Set(all.map(m=>m.page))].sort((a,b)=>a-b);
+  if(r30Page&&!pages.includes(+r30Page))r30Page='';
+  const rows=all.filter(m=>(!r30Page||m.page===+r30Page)&&(!r30Bad||r30Problems(m).length));
+  const nb=all.filter(m=>r30Problems(m).length).length;
+  const tabs=Ls.map(x=>{ const a=r30Mks(x.key), b=a.filter(m=>r30Problems(m).length).length;
+    return `<button class="r30-tab ${x.key===l.key?'on':''}" onclick="r30Tab='${x.key}';r30Page='';r30Render()"><span class="d" style="background:${x.color}"></span>${esc(x.name)} <span class="n">${a.length}</span>${b?`<span class="w">⚠ ${b}</span>`:''}</button>`; }).join('');
+  let body='', lastP=null;
+  rows.forEach(m=>{
+    if(m.page!==lastP){ lastP=m.page; let pa=0,dn=0; try{ pa=r29SheetArea(m.page); dn=r29DoneArea(m.page,l.key,todayISO()); }catch(_){}
+      body+=`<tr class="pg"><td colspan="8"><b>${esc(getPageLabel(m.page))}</b> · พื้นที่ตามแบบ ${pa?fmtQ(pa):'-'} ตร.ม. · เสร็จแล้ว ${fmtQ(dn)} ตร.ม.${pa?` (${fmtPct(dn/pa*100)})`:''}</td></tr>`; }
+    const pr=r30Problems(m), cur=mkItems(m).map(x=>String(x.id)), chips=r30Chips(l.key,m);
+    body+=`<tr id="r30r${m.id}" class="${pr.length?'bad':''}">
+      <td class="no">${mkCode(m)}</td>
+      <td><input class="r30-f" value="${esc(m.note||'')}" placeholder="ห้อง / ตำแหน่ง" onchange="r30Set(${m.id},'note',this.value)"></td>
+      <td><input class="r30-f a ${parseFloat(m.area)>0?'':'empty'}" inputmode="decimal" value="${esc(m.area||'')}" placeholder="-" onchange="r30Set(${m.id},'area',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></td>
+      <td><input class="r30-f dt" type="date" value="${esc(m.start||'')}" onchange="r30Set(${m.id},'start',this.value)"></td>
+      <td><input class="r30-f dt ${m.end?'':'empty'}" type="date" value="${esc(m.end||'')}" onchange="r30Set(${m.id},'end',this.value)"></td>
+      <td><div class="r30-chips">${chips.map(it=>`<button class="r30-chip ${cur.includes(String(it.id))?'on':''}" title="${esc(it.name)}" onclick="r30Tog(${m.id},'${esc(String(it.id))}')">${esc(r30ItemLabel(l.key,it))}</button>`).join('')||'<span style="color:var(--text2)">ไม่มีรายการ</span>'}</div></td>
+      <td class="r30-chk">${pr.length?pr.map(x=>`<span class="e">⚠ ${esc(x)}</span>`).join(''):'<span class="ok">✓</span>'}</td>
+      <td><button class="r30-go" title="ไปที่จุดนี้บนแบบ" onclick="r30Go(${m.id})">📍</button></td></tr>`;
+  });
+  const cut=todayISO(), done=all.filter(m=>isDoneMk(m,cut)).reduce((s,m)=>s+(parseFloat(m.area)||0),0);
+  let ids=new Set(); try{ ids=new Set(layerItems(l.key).map(i=>String(i.id))); }catch(_){}
+  const tick=all.filter(m=>isDoneMk(m,cut)).reduce((s,m)=>s+mkItems(m).filter(x=>ids.has(String(x.id))).reduce((a,x)=>a+(parseFloat(x.qty)||0),0),0);
+  const diff=done-tick;
+  const table=!all.length?`<div class="r30-empty">ยังไม่มีจุดงานในหมวด ${esc(l.name)}</div>`
+    :!rows.length?`<div class="r30-empty">ไม่มีจุดที่มีปัญหาในหมวดนี้ ✓</div>`
+    :`<table><thead><tr><th style="width:62px">เลข</th><th style="min-width:150px">ห้อง / ตำแหน่ง</th><th>พื้นที่ (ตร.ม.)</th><th>วันเริ่ม</th><th>วันเสร็จ</th><th style="min-width:210px">รายการ BOQ</th><th style="min-width:170px">ตรวจ</th><th></th></tr></thead><tbody>${body}</tbody>
+      <tfoot><tr><td colspan="2">รวม ${esc(l.name)}</td><td colspan="6"><span class="c">เสร็จทั้งหมด ${fmtQ(done)} ตร.ม. <span class="s">(รายงานข้อ 5)</span></span><span class="c">ติ๊กรายการแล้ว ${fmtQ(tick)} ตร.ม. <span class="s">(รายงานข้อ 4)</span></span>${ids.size?`<span class="c" style="color:${Math.abs(diff)>0.001?'#e06c5c':'#3dd68c'}">${Math.abs(diff)>0.001?`ต่างกัน ${fmtQ(diff)} ตร.ม.`:'ตรงกัน ✓'}</span>`:''}</td></tr></tfoot></table>`;
+  ov.innerHTML=`<div class="r30-hd"><div><h3>📑 สารบัญจุดงาน</h3><div class="s">${esc((projInfo()||{}).name||'')} · ทุกหมวดงาน ทุกแผ่น — แก้ในตารางนี้แล้วบันทึกลงงานทันที</div></div><button class="r30-x" title="ปิด" onclick="closePointIndex()">✕</button></div>
+    <div class="r30-tabs">${tabs}</div>
+    <div class="r30-bar"><select onchange="r30Page=this.value;r30Render()"><option value="">ทุกแผ่น</option>${pages.map(p=>`<option value="${p}" ${String(p)===String(r30Page)?'selected':''}>${esc(getPageLabel(p))}</option>`).join('')}</select>
+      <label><input type="checkbox" ${r30Bad?'checked':''} onchange="r30Bad=this.checked;r30Render()"> เฉพาะจุดที่มีปัญหา</label>
+      <span class="i">${all.length} จุด · มีปัญหา ${nb} จุด</span></div>
+    <div class="r30-wrap">${table}</div>`;
+  const w=ov.querySelector('.r30-wrap'); if(w)w.scrollTop=keepScroll;
+}
+function r30After(){ try{redraw();}catch(_){} try{renderList();}catch(_){} try{renderLayerBar();}catch(_){} try{stickyRender();}catch(_){} try{Autosave.mark();}catch(_){} r30Render(); }
+function r30Set(id,k,v){
+  const m=markups.find(x=>x.id===id); if(!m)return;
+  v=String(v==null?'':v).trim();
+  if(k==='area'){ v=v.replace(/,/g,''); if(v&&!(parseFloat(v)>=0)){ r23Toast('พื้นที่ต้องเป็นตัวเลข'); r30Render(); return; } }
+  pushHistory();
+  if(k==='area'){ m.area=v; const arr=mkItems(m); arr.forEach(x=>{ if(x.locked)x.qty=v; }); if(arr.length){m.items=arr; m.item='';} }
+  else m[k]=v;
+  r30After();
+}
+function r30Tog(id,itemId){
+  const m=markups.find(x=>x.id===id); if(!m)return;
+  const on=!mkItems(m).some(x=>x.id===String(itemId));
+  updMkItems(id,itemId,on);
+  r30After();
+}
+async function r30Go(id){
+  const m=markups.find(x=>x.id===id); if(!m)return;
+  closePointIndex();
+  try{ if(activeLayer!==m.layer)setLayer(m.layer); }catch(_){}
+  if(m.page!==pageNum){ pageNum=m.page; try{ await renderPage(); }catch(_){} }
+  selId=id; try{ redraw(); renderList(); }catch(_){}
+  try{
+    const bb=shapeBBox(m), W=wrapEl().clientWidth, H=wrapEl().clientHeight, cw=m.canvasW||1, ch=m.canvasH||cw;
+    if(bb&&pdfDoc){
+      const r=cw/ch; // shapeBBox หารด้วยความกว้างทั้งสองแกน
+      const cx=(bb.x1+bb.x2)/2, cy=(bb.y1+bb.y2)/2*r, fw=Math.max(0.01,bb.x2-bb.x1), fh=Math.max(0.01,(bb.y2-bb.y1)*r);
+      const per1=pxPerUnit(1);
+      let z=Math.min(W*0.45/(fw*pageBase.w*per1), H*0.45/(fh*pageBase.h*per1));
+      z=Math.max(1,Math.min(5,ZMAX,z));
+      let [x,y]=clampCam(z,W/2-cx*pageBase.w*pxPerUnit(z),H/2-cy*pageBase.h*pxPerUnit(z));
+      animateCam(z,x,y,320,()=>scheduleRender(40));
+    }
+  }catch(e){ console.warn('rev30 ไปที่จุด',e); }
+  r23Toast(`จุด ${mkCode(m)} · ${getPageLabel(m.page)}`);
+  const b=document.createElement('button'); b.className='r30-back'; b.textContent='📑 กลับไปสารบัญ';
+  b.onclick=()=>{ b.remove(); openPointIndex(r30Tab); }; document.body.appendChild(b);
+}
+// ปุ่มเปิด: แถบเครื่องมือหลัก (ข้างปุ่มรายการ PO) และหัวแถบข้าง (ข้างจำนวนรายการ)
+(function(){
+  try{
+    const po=[...document.querySelectorAll('.hd .hbtn')].find(b=>/openPoManager\(\)/.test(b.getAttribute('onclick')||''));
+    if(po&&!document.getElementById('r30Btn')){ const b=document.createElement('button'); b.className='hbtn'; b.id='r30Btn'; b.title='สารบัญจุดงาน — ทุกจุดทุกหมวด แก้ตัวเลขได้ในตาราง'; b.innerHTML='📑<span class="t"> สารบัญจุด</span>'; b.onclick=()=>openPointIndex(); po.parentNode.insertBefore(b,po.nextSibling); }
+    const cnt=document.getElementById('mkCount');
+    if(cnt&&!document.getElementById('r30SideBtn')){ const b=document.createElement('button'); b.type='button'; b.id='r30SideBtn'; b.title='เปิดสารบัญจุดงาน'; b.textContent='📑 สารบัญ'; b.style.cssText='margin-left:6px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:13px;cursor:pointer'; b.onclick=()=>openPointIndex(); cnt.parentNode.insertBefore(b,cnt.nextSibling); }
+  }catch(e){ console.warn('rev30 ปุ่ม',e); }
+})();
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const ov=document.getElementById('r30Ov'); if(ov&&ov.style.display!=='none'){ e.stopPropagation(); closePointIndex(); } } },true);
+// ย้อนกลับ/ทำซ้ำ ตอนสารบัญเปิดอยู่ → อัปเดตตารางตาม
+['doUndo','doRedo'].forEach(fn=>{ const f0=window[fn]; if(typeof f0!=='function')return; window[fn]=function(){ const r=f0.apply(this,arguments); try{ r30Render(); }catch(_){} return r; }; });
 
 </script>
 </body>
