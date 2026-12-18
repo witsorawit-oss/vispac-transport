@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 28</title>
+<title>Floor Markup Report · rev 29</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 28</span>
+    Markup Report <span class="rev-tag">rev 29</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 28';
+const APP_REV='rev 29';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -7359,7 +7359,7 @@ async function printReport(mode,only){
   // เตือนก่อนพิมพ์ ถ้ายังมีข้อมูลที่ทำให้ตัวเลขไม่ครบ
   const au=auditData(), probs=hasMeet?stepProblems(mSel):[];
   // เรื่องที่ควรตรวจ → แสดงเป็นแถบเตือนบนหน้ารายงาน (ไม่ใช้กล่องยืนยัน)
-  const warns=[...(au.count?[`ข้อมูลไม่ครบ ${au.count} จุด — ตัวเลขอาจนับไม่ครบ (ดูปุ่ม ⚠ ข้อมูลไม่ครบ ในแอป)`]:[]),...probs];
+  const warns=[...(au.count?[`ข้อมูลไม่ครบ ${au.count} จุด — ตัวเลขอาจนับไม่ครบ (ดูปุ่ม ⚠ ข้อมูลไม่ครบ ในแอป)`]:[]),...probs,...r29WarnList(PL.map(l=>l.key),(hasMeet&&mSel.date)?mSel.date:todayISO())];
   if(w&&!w._fb)w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>กำลังสร้างรายงาน...</title><style>body{font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;background:#eceff3;color:#1f2933}.spin{width:40px;height:40px;border:4px solid #d5dae0;border-top-color:#5f6b7a;border-radius:50%;animation:s .8s linear infinite;margin-bottom:16px}@keyframes s{to{transform:rotate(360deg)}}#pp{color:#66717d;font-size:14px;margin-top:6px}</style></head><body><div class="spin"></div><div style="font-weight:600">กำลังเตรียมรายงาน</div><div id="pp">เริ่มต้น...</div></body></html>');
   const say=t=>{try{const el=w&&w.document.getElementById('pp');if(el)el.textContent=t;}catch(_){}};
   await new Promise(r=>setTimeout(r,30));
@@ -7369,7 +7369,7 @@ async function printReport(mode,only){
   const el=contractElapsed(cut);
   const mon=new Date(cut+'T00:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'});
   const title=`รายงานความคืบหน้างานประจำเดือน ${mon}`;
-  const LP=PL.map(l=>({l,lp:layerProg(l.key,cut),pp:D.pcut?layerProg(l.key,D.pcut):null}));
+  const LP=PL.map(l=>({l,lp:r29BoqLP(l.key,cut),pp:D.pcut?r29BoqLP(l.key,D.pcut):null}));
   const WO=weightedOverall(cut,D.pcut);
   const esc=prEsc;
   // ── หน้า 1: สรุปสำหรับผู้บริหาร ──
@@ -7396,15 +7396,22 @@ async function printReport(mode,only){
     <h2><span class="no">${S()}.</span>แผนงานช่วงถัดไป${hasMeet&&mSel.planSnapshot?` — ${esc(mSel.planSnapshot.planName||'')}`:''}</h2>${rptPlanTable(nextRows)}
     ${rptSign(hasMeet?mSel:null)}</section>`;
   // ── หน้า 2: ความคืบหน้าตาม BOQ + แยกแผ่น + กราฟ ──
-  const sheets=[...new Set([...Object.keys(pageAreas).map(Number).filter(pg=>getPageArea(pg)>0),...WM().map(m=>m.page)])].sort((a,b)=>a-b);
-  const dpl=(pg,lk)=>wmk().filter(m=>m.page===pg&&m.layer===lk&&isDoneMk(m,cut)).reduce((s,m)=>s+(parseFloat(m.area)||0),0);
-  const sheetRows=sheets.map(pg=>{const pa=getPageArea(pg);return `<tr><td>${esc(getPageLabel(pg))}</td><td class="n">${pa?fmtQ(pa):'-'}</td>${PL.map(l=>{const d=dpl(pg,l.key);return `<td class="n">${d?fmtQ(d):'–'}</td><td class="n">${pa&&d?fmtPct(d/pa*100):'–'}</td>`;}).join('')}</tr>`;}).join('');
-  const sumA=sheets.reduce((s,pg)=>s+getPageArea(pg),0);
+  // rev 29: พื้นที่ตามแบบ = พื้นที่พื้นที่อ่านจากแบบ (แผ่นที่อ่านไม่ได้ใช้ค่าที่กรอกเอง) · แสดงทุกแผ่น · แถวรวมหารด้วยพื้นที่ทั้งโครงการ
+  const sheets=r29SheetList();
+  const dpl=(pg,lk)=>r29DoneArea(pg,lk,cut);
+  const overL=[], noArea=[];
+  const sheetRows=sheets.map(pg=>{const pa=r29SheetArea(pg);return `<tr><td>${esc(getPageLabel(pg))}</td><td class="n">${pa?fmtQ(pa):'-'}</td>${PL.map(l=>{const d=dpl(pg,l.key);
+      const pc=pa&&d?d/pa*100:null, ov=pc!=null&&pc>=100.05;
+      if(ov)overL.push(`${getPageLabel(pg)} ${l.name} ${fmtPct(pc)}`); if(d&&!pa)noArea.push(`${getPageLabel(pg)} ${l.name}`);
+      return `<td class="n">${d?fmtQ(d):'–'}</td><td class="n"${ov?' style="color:#c0392b;font-weight:700"':''}>${pc!=null?(ov?'⚠ ':'')+fmtPct(pc):(d?'⚠ ไม่มีพื้นที่':'–')}</td>`;}).join('')}</tr>`;}).join('');
+  const sumA=sheets.reduce((s,pg)=>s+r29SheetArea(pg),0);
   const sheetTbl=sheets.length?`<table class="t"><tr><th rowspan="2">แผ่นแบบ</th><th rowspan="2">พื้นที่ตามแบบ<br>(ตร.ม.)</th>${PL.map(l=>`<th colspan="2"><span class="dot" style="background:${l.color}"></span>${esc(l.name)}</th>`).join('')}</tr><tr>${PL.map(()=>'<th>เสร็จ (ตร.ม.)</th><th>ร้อยละ</th>').join('')}</tr>${sheetRows}
-    <tr class="sum"><td>รวม</td><td class="n">${sumA?fmtQ(sumA):'-'}</td>${PL.map(l=>{const d=sheets.reduce((s,pg)=>s+dpl(pg,l.key),0);return `<td class="n">${fmtQ(d)}</td><td class="n">${sumA?fmtPct(d/sumA*100):'–'}</td>`;}).join('')}</tr></table>
-    <div class="note">ร้อยละในตารางนี้เทียบกับพื้นที่ตามแบบของแต่ละแผ่น จึงอาจต่างจากตาราง BOQ ที่เทียบกับปริมาณตามสัญญา</div>`:'<div class="empty">— ยังไม่ได้กรอกพื้นที่แผ่น —</div>';
+    <tr class="sum"><td>รวมทั้งโครงการ (${sheets.length} แผ่น)</td><td class="n">${sumA?fmtQ(sumA):'-'}</td>${PL.map(l=>{const d=sheets.reduce((s,pg)=>s+dpl(pg,l.key),0);return `<td class="n">${fmtQ(d)}</td><td class="n">${sumA?fmtPct(d/sumA*100):'–'}</td>`;}).join('')}</tr></table>
+    <div class="note">พื้นที่ตามแบบ = พื้นที่พื้น (ไม่รวมขึ้นผนัง) ที่อ่านจากแบบ แผ่นที่อ่านไม่ได้ใช้ค่าที่กรอกเอง · แถวรวมเทียบกับพื้นที่ทั้งโครงการ · นับทุกจุดที่ลงวันเสร็จแล้ว จึงอาจต่างจากตาราง BOQ ที่นับเฉพาะจุดที่ติ๊กรายการ</div>
+    ${overL.length?`<div class="note" style="color:#c0392b">⚠ งานเสร็จเกินพื้นที่ตามแบบ — ควรตรวจตัวเลขที่กรอก: ${overL.map(esc).join(' · ')}</div>`:''}
+    ${noArea.length?`<div class="note" style="color:#c0392b">⚠ แผ่นที่มีงานแต่ไม่มีพื้นที่ตามแบบ (ไม่ได้นับในตัวหาร): ${noArea.map(esc).join(' · ')}</div>`:''}`:'<div class="empty">— ยังไม่มีพื้นที่ตามแบบ —</div>';
   const page2=`<section class="page">${rptHead(P,title)}
-    <h2><span class="no">${S()}.</span>ความคืบหน้าตามรายการ BOQ</h2>${meetProgressTableV3(D,sel)}
+    <h2><span class="no">${S()}.</span>ความคืบหน้าตามรายการ BOQ</h2>${meetProgressTableV3(D,sel)}${r29UnlinkedNote(PL.map(l=>l.key),cut)}
     <h2><span class="no">${S()}.</span>ความคืบหน้าแยกตามแผ่นแบบ</h2>${sheetTbl}
     <h2><span class="no">${S()}.</span>เปรียบเทียบแผนกับผลงานจริง</h2>${rptChart(el,PL,cut)}</section>`;
   // ── หน้า 3: แบบแสดงพื้นที่ (แผ่นละหน้า) ──
@@ -10366,6 +10373,65 @@ renderFloorQty=(function(prev){ return function(){
 }; })(renderFloorQty);
 // เปิดไฟล์โครงการเดิม: ถ้ามีแถวเลขพื้นแล้ว ให้คำนวณแถวรวมใหม่ (ไฟล์ที่ยังไม่มีแถวเลขพื้น ต้องกด "เติมจากแบบ" หนึ่งครั้ง)
 { const _a=applyProjectData; applyProjectData=async function(d){ const r=await _a.apply(this,arguments); try{ r28Groups(); pqSyncSrc(); }catch(_){} return r; }; }
+
+</script>
+<script>
+// ══════ rev 29: รายงานประจำเดือน — ตารางแยกตามแผ่นแบบใช้พื้นที่ที่อ่านจากแบบ หารด้วยพื้นที่ทั้งโครงการ · เตือนแผ่นที่เกิน 100% · เตือนจุดที่ยังไม่ติ๊กรายการ BOQ · หน้าสรุปใช้ฐานเดียวกับตาราง BOQ ══════
+function r29SheetArea(pg){ // พื้นที่พื้น (ไม่รวมขึ้นผนัง) ที่อ่านจากแบบ — แผ่นที่อ่านไม่ได้ใช้ค่าที่กรอกเอง
+  let v=0; try{ const a=dqGet('area'); v=a&&a.pq?parseFloat(a.pq[pg])||0:0; }catch(_){}
+  return v>0?v:getPageArea(pg);
+}
+function r29SheetList(){ // ทุกแผ่นในโครงการ
+  const s=new Set();
+  try{ if(pdfDoc&&pdfDoc.numPages)for(let p=1;p<=pdfDoc.numPages;p++)s.add(p); }catch(_){}
+  Object.keys(pageAreas||{}).forEach(k=>{ if(getPageArea(+k)>0)s.add(+k); });
+  try{ const a=dqGet('area'); if(a&&a.pq)Object.keys(a.pq).forEach(k=>s.add(+k)); }catch(_){}
+  wmk().forEach(m=>s.add(m.page));
+  return [...s].filter(n=>n>0).sort((a,b)=>a-b);
+}
+function r29DoneArea(pg,lk,cut){ return wmk().filter(m=>m.page===pg&&m.layer===lk&&isDoneMk(m,cut)).reduce((s,m)=>s+(parseFloat(m.area)||0),0); }
+function r29BoqLP(lk,cut){ // ฐาน = ปริมาณตามสัญญา (ช่อง "ตามสัญญา" ในตาราง BOQ) ไม่ใช่ตัวเลขจากแบบ
+  const r=Object.assign({},layerProg(lk,cut));
+  if(r.basis==='boq'){ const b=layerItems(lk).reduce((s,i)=>s+(parseFloat(i.qty)||0),0); if(b>0){ r.base=b; r.pct=r.done/b*100; r.baseLabel='ปริมาณตามสัญญา'; } }
+  return r;
+}
+function r29Over(keys,cut){ // แผ่นที่งานเสร็จเกินพื้นที่ตามแบบ
+  const out=[];
+  r29SheetList().forEach(pg=>{ const pa=r29SheetArea(pg); if(!(pa>0))return;
+    LAYERS.filter(l=>keys.includes(l.key)).forEach(l=>{ const d=r29DoneArea(pg,l.key,cut); if(d/pa*100>=100.05)out.push({pg,l,d,pa,pct:d/pa*100}); }); });
+  return out;
+}
+function r29Unlinked(lk,cut){ // จุดที่ลงวันเสร็จแล้วแต่ยังไม่ได้ติ๊กรายการ BOQ ของหมวดนั้น
+  const its=layerItems(lk); if(!its.length)return {n:0,area:0,pages:[]};
+  const ids=new Set(its.map(i=>String(i.id)));
+  const ms=wmk().filter(m=>m.layer===lk&&isDoneMk(m,cut)&&(parseFloat(m.area)||0)>0&&!mkItems(m).some(x=>ids.has(String(x.id))));
+  return {n:ms.length,area:ms.reduce((s,m)=>s+(parseFloat(m.area)||0),0),pages:[...new Set(ms.map(m=>m.page))].sort((a,b)=>a-b)};
+}
+function r29UnlinkedLines(keys,cut){
+  return LAYERS.filter(l=>keys.includes(l.key)).map(l=>({l,u:r29Unlinked(l.key,cut)})).filter(x=>x.u.n)
+    .map(x=>`${x.l.name} ${x.u.n} จุด ${fmtQ(x.u.area)} ตร.ม. (${x.u.pages.map(p=>'แผ่นที่ '+p).join(', ')})`);
+}
+function r29UnlinkedNote(keys,cut){
+  const L=r29UnlinkedLines(keys,cut); if(!L.length)return '';
+  return `<div class="note" style="color:#c0392b">⚠ มีจุดที่ลงวันเสร็จแล้วแต่ยังไม่ได้ติ๊กรายการ BOQ จึงไม่ได้นับในตารางนี้: ${L.map(prEsc).join(' · ')}</div>`;
+}
+function r29WarnList(keys,cut){
+  const w=[];
+  const ov=r29Over(keys,cut);
+  if(ov.length)w.push(`งานเสร็จเกินพื้นที่ตามแบบ ${ov.length} แผ่น — ${ov.map(o=>`${getPageLabel(o.pg)} ${o.l.name} ${fmtPct(o.pct)}`).join(' · ')}`);
+  const ul=r29UnlinkedLines(keys,cut);
+  if(ul.length)w.push(`จุดที่ยังไม่ติ๊กรายการ BOQ — ${ul.join(' · ')} (ตาราง BOQ จะน้อยกว่าตารางแยกตามแผ่นแบบ)`);
+  return w;
+}
+// ตอนกดพิมพ์: แสดงคำเตือนในหน้าต่างเลือกหมวดก่อนพิมพ์
+renderPrintPick=(function(prev){ return function(){
+  prev.apply(this,arguments);
+  try{ const body=document.getElementById('printBody'); if(!body)return;
+    const L=r29WarnList(printSel||[],todayISO()); if(!L.length)return;
+    const div=document.createElement('div'); div.className='sc-note'; div.style.cssText='margin-top:8px;padding:7px 9px;border:1px solid #e8a33a;border-radius:6px;color:var(--text)';
+    div.innerHTML=`<b style="color:#e8a33a">⚠ ควรตรวจก่อนพิมพ์</b><ul style="margin:4px 0 0 18px;padding:0">${L.map(t=>`<li>${prEsc(t)}</li>`).join('')}</ul><div style="margin-top:4px;color:var(--text2)">ยังพิมพ์ได้ตามปกติ — รายงานจะมีเครื่องหมาย ⚠ ที่จุดเหล่านี้</div>`;
+    body.appendChild(div); }catch(e){ console.warn('rev29 เตือนก่อนพิมพ์',e); }
+}; })(renderPrintPick);
 
 </script>
 </body>
