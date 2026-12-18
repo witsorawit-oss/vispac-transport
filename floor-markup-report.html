@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 26</title>
+<title>Floor Markup Report · rev 27</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 26</span>
+    Markup Report <span class="rev-tag">rev 27</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 26';
+const APP_REV='rev 27';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -10068,6 +10068,100 @@ frSheetImage=(function(orig){ return async function(pg,o){ if(frSel.cropMain)awa
 function frSetQual(v){ frSel.quality=v; renderFloorPick(); try{Autosave.mark();}catch(_){} }
 { const _b=buildProjectData; buildProjectData=function(){ const d=_b.apply(this,arguments); d.frQuality=frSel.quality; d.frKeyplan=frSel.keyplan; return d; }; }
 { const _a=applyProjectData; applyProjectData=async function(d){ const r=await _a.apply(this,arguments); try{ if(d&&d.frQuality)frSel.quality=d.frQuality; if(d&&typeof d.frKeyplan==='boolean')frSel.keyplan=d.frKeyplan; }catch(_){} return r; }; }
+
+// ══════ rev 27: โหมดแท็บเล็ต (เฉพาะเครื่องที่ใช้นิ้ว/ปากกาเป็นหลัก — บนคอมหน้าตาเหมือนเดิม) ══════
+// ก. ปุ่มใหญ่พอนิ้ว (≥44 จุด) ตัวหนังสือใหญ่ขึ้น แนวตั้งยังมีชื่อปุ่ม
+// ข. ช่อง "ชั้น" / "โซน" อยู่ในแถบชื่อแผ่น ใช้ได้ทุกขนาดจอ
+// ค. ซ่อนแถบข้างไว้ก่อน เปิดด้วยปุ่ม "☰ รายการ" ขอบขวา
+const R27_TAB=(function(){ try{ return matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent)); }catch(_){ return false; } })();
+(function(){
+  if(!R27_TAB)return;
+  document.body.classList.add('r27-tab');
+  const st=document.createElement('style');
+  st.textContent=`
+  body.r27-tab .hd{min-height:64px;height:auto;padding-top:6px;padding-bottom:6px}
+  body.r27-tab .hd .logo{font-size:0}
+  body.r27-tab .hd .logo .rev-tag{font-size:12px}
+  body.r27-tab .hd-fields{display:none !important}
+  body.r27-tab .save-st>span{display:none}
+  body.r27-tab .hd-actions{gap:6px;flex-wrap:nowrap}
+  body.r27-tab .hd .hgrp{gap:6px;padding-right:6px}
+  body.r27-tab .hd .hbtn{min-height:46px;font-size:14.5px;padding:0 11px;border-radius:10px}
+  body.r27-tab .hd .hbtn .t{display:inline !important}
+  body.r27-tab .hmenu button{min-height:46px;font-size:15px}
+  body.r27-tab .ctools{gap:6px;padding:8px 10px;flex-wrap:nowrap}
+  body.r27-tab .ctools .pnav{gap:4px}
+  body.r27-tab .ctools .pill{min-height:46px;font-size:15px;padding:0 12px;display:inline-flex;align-items:center;border-radius:10px}
+  body.r27-tab .ctools .pnav button,body.r27-tab .ctools .gear{min-height:46px;min-width:46px;font-size:18px;border-radius:10px}
+  body.r27-tab #zoomInfo,body.r27-tab #pInfo{font-size:15px}
+  body.r27-tab .layer-bar{min-height:54px}
+  body.r27-tab .layer-bar *{font-size:15px}
+  body.r27-tab .layer-bar [title="ซ่อน/แสดง"]{min-width:44px;min-height:44px;display:inline-flex !important;align-items:center;justify-content:center}
+  body.r27-tab .layer-eye{position:static;margin-left:6px;flex-shrink:0}
+  body.r27-tab .pg-sum{flex-wrap:wrap;row-gap:8px}
+  body.r27-tab .pg-sum button{min-height:44px;font-size:14px;padding:0 12px}
+  body.r27-tab .pg-sum .ps-no{font-size:13px}
+  body.r27-tab .r27-fz{display:flex;align-items:center;gap:8px}
+  body.r27-tab .r27-fz label{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--text2)}
+  body.r27-tab .r27-fz input{height:44px;font-size:16px;padding:0 12px;border-radius:9px;border:1px solid var(--border2);background:var(--bg3);color:var(--text)}
+  body.r27-tab .r27-fz input.empty{border-color:var(--red,#e06c5c)}
+  body.r27-tab .main{height:calc(100dvh - var(--r27-hd,64px))}
+  body.r27-tab.side-hidden .cwrap{height:calc(100dvh - var(--r27-cw,200px)) !important;min-height:300px}
+  body.r27-tab.side-hidden .side-reopen{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:16px;border-radius:12px 0 0 12px}
+  body.r27-tab .side-reopen b{background:var(--accent);color:#111;border-radius:9px;padding:0 7px;font-size:14px}
+  body.r27-tab .side-x{width:46px;height:46px}
+  `;
+  document.head.appendChild(st);
+  // ค. ซ่อนแถบข้างตั้งแต่เปิดแอป
+  try{ if(!document.body.classList.contains('side-hidden')) toggleSide(); }catch(_){}
+  const ro=document.querySelector('.side-reopen');
+  function r27Count(){ if(!ro)return; const t=(document.getElementById('mkCount')||{}).textContent||''; const n=(t.match(/\d+/)||['0'])[0]; ro.innerHTML='☰ รายการ <b>'+n+'</b>'; }
+  r27Count();
+  try{ const mc=document.getElementById('mkCount'); if(mc) new MutationObserver(r27Count).observe(mc,{childList:true,characterData:true,subtree:true}); }catch(_){}
+  // ความสูงของส่วนบน → ให้แบบเต็มจอที่เหลือพอดี ไม่เลื่อนทั้งหน้า
+  function r27Layout(){
+    try{
+      const hd=document.querySelector('.hd'), cw=document.getElementById('cwrap');
+      if(hd) document.documentElement.style.setProperty('--r27-hd',Math.round(hd.getBoundingClientRect().height)+'px');
+      if(cw) document.documentElement.style.setProperty('--r27-cw',Math.round(cw.getBoundingClientRect().top+window.scrollY)+'px');
+    }catch(_){}
+  }
+  window.r27Layout=r27Layout;
+  try{ const RO=new ResizeObserver(()=>r27Layout()); ['.hd','.ctools','#layerBar','#pgSum'].forEach(s=>{const e=document.querySelector(s); if(e)RO.observe(e);}); }catch(_){}
+  addEventListener('resize',r27Layout); addEventListener('orientationchange',()=>setTimeout(r27Layout,300));
+  setTimeout(r27Layout,0);
+})();
+// ข. ช่องชั้น/โซนในแถบชื่อแผ่น — ผูกกับช่องเดิมบนหัวจอ (ข้อมูลที่เก็บเหมือนเดิมทุกอย่าง)
+let r27Box=null, r27Pending=false;
+function r27FloorBox(){
+  if(r27Box)return r27Box;
+  const b=document.createElement('div'); b.className='r27-fz';
+  b.innerHTML='<label>ชั้น<input id="r27Floor" placeholder="เช่น 4" style="width:86px" autocomplete="off"></label>'
+    +'<label>โซน<input id="r27Zone" placeholder="ถ้ามี" style="width:140px" autocomplete="off"></label>';
+  const f=b.querySelector('#r27Floor'), z=b.querySelector('#r27Zone');
+  f.addEventListener('input',()=>{ const h=document.getElementById('pageFloorIn'); if(h){h.value=f.value;} try{onPageFloorChange();}catch(_){} f.classList.toggle('empty',!f.value.trim()); });
+  z.addEventListener('input',()=>{ const h=document.getElementById('pageName'); if(h){h.value=z.value;} try{onPageNameChange();}catch(_){} try{Autosave.mark();}catch(_){} });
+  b.addEventListener('focusout',()=>setTimeout(()=>{ if(!b.contains(document.activeElement)){ r27Pending=false; renderPgSum(); } },0));   // ออกจากช่อง → วาดแถบใหม่ให้หัวแผ่นขึ้นชั้นที่พิมพ์
+  r27Box=b; return b;
+}
+{ const _r=renderPgSum;
+  renderPgSum=function(){
+    if(!R27_TAB) return _r.apply(this,arguments);
+    if(r27Box&&r27Box.contains(document.activeElement)){ r27Pending=true; return; }   // กำลังพิมพ์ → ไม่วาดแถบใหม่ทับ
+    const r=_r.apply(this,arguments);
+    try{
+      const el=document.getElementById('pgSum'); if(!el||el.style.display==='none')return r;
+      const b=r27FloorBox(), h=el.querySelector('.ps-h');
+      el.insertBefore(b,h?h.nextSibling:el.firstChild);
+      const fi=document.getElementById('pageFloorIn'), zi=document.getElementById('pageName');
+      const f=b.querySelector('#r27Floor'), z=b.querySelector('#r27Zone');
+      f.value=fi?fi.value:''; z.value=zi?zi.value:''; f.classList.toggle('empty',!f.value.trim());
+      if(window.r27Layout)window.r27Layout();
+    }catch(_){}
+    return r;
+  };
+}
+try{ if(R27_TAB&&pdfDoc)renderPgSum(); }catch(_){}
 </script>
 </body>
 </html>
