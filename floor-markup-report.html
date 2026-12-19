@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 32</title>
+<title>Floor Markup Report · rev 33</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 32</span>
+    Markup Report <span class="rev-tag">rev 33</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 32';
+const APP_REV='rev 33';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -11175,6 +11175,82 @@ async function r32DrawPages(P,title,PL,WM,cut,secNo,say){
 }
 // สวิตช์แสดง/ซ่อนต้องตรงกับค่าที่โหลดจากไฟล์โครงการ
 (function(){ const f=applyProjectData; applyProjectData=async function(){ const r=await f.apply(this,arguments); try{ renderLayerBar(); }catch(_){} return r; }; })();
+
+</script>
+<script>
+// ══════ rev 33 ══════
+// เมนูเลือกแผ่น: แตะ "แผ่นที่ N · ชั้น X ▾" ตรงกลางปุ่ม ◀ ▶ แล้วเลือกแผ่นจากรายการ
+// แต่ละแถว: เลขแผ่น · ชั้น/ชื่อแผ่น · ป้ายของแต่ละหมวด (จำนวนจุด · % เสร็จของแผ่น)
+(function(){
+  const st=document.createElement('style'); st.id='r33css'; st.textContent=`
+#pInfo{display:none!important}
+.r33-pick{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1.5px solid var(--border2);border-radius:7px;color:var(--text);
+  padding:0 11px;min-height:36px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.r33-pick:hover,.r33-pick.open{border-color:var(--accent)}
+.r33-pick small{font-weight:400;font-size:13px;color:var(--text2)}
+.r33-pick .cv{font-size:11px;opacity:.8}
+body.r27-tab .r33-pick{min-height:44px;font-size:15px}
+@media(max-width:900px){.r33-pick small{display:none}}
+#r33Pop{position:fixed;z-index:4000;width:350px;max-width:94vw;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;
+  box-shadow:0 14px 34px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}
+#r33Pop .h{padding:10px 14px;font-weight:700;font-size:15px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;color:var(--text)}
+#r33Pop .h span{font-weight:400;font-size:13px;color:var(--text2)}
+#r33Pop .lst{overflow-y:auto;overscroll-behavior:contain}
+#r33Pop .r{display:flex;align-items:center;gap:7px;padding:0 14px;min-height:46px;border-bottom:1px solid var(--border);cursor:pointer;color:var(--text);font-size:15px}
+#r33Pop .r:hover{background:var(--bg3)}
+#r33Pop .r b{width:26px;text-align:right;color:var(--text2);flex-shrink:0}
+#r33Pop .r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#r33Pop .r.cur{background:color-mix(in srgb,#f4a726 20%,var(--bg2));box-shadow:inset 4px 0 #f4a726;font-weight:700}
+#r33Pop .c{display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1px 8px;font-size:13px;font-weight:400;white-space:nowrap;flex-shrink:0}
+#r33Pop .c i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#r33Pop .none{color:var(--text2);font-size:13px;font-weight:400}
+`; document.head.appendChild(st);
+  const pi=document.getElementById('pInfo'); if(!pi)return;
+  const btn=document.createElement('button'); btn.type='button'; btn.id='r33Pick'; btn.className='r33-pick'; btn.title='เลือกแผ่น';
+  pi.after(btn);
+  function label(){
+    if(!pdfDoc){ btn.innerHTML='— <span class="cv">▾</span>'; return; }
+    const fl=frFloorLabel(pageNum), nm=getPageName(pageNum);
+    const sub=[fl.startsWith('แผ่นที่')?'':fl, nm&&nm!==fl?nm:''].filter(Boolean).join(' · ');
+    btn.innerHTML=`แผ่นที่ ${pageNum}${sub?` <small>· ${prEsc(sub)}</small>`:''} <small>/ ${pdfDoc.numPages}</small> <span class="cv">▾</span>`;
+  }
+  window.r33Label=label;
+  try{ new MutationObserver(label).observe(pi,{childList:true,characterData:true,subtree:true}); }catch(_){}
+  label();
+  { const f=renderPage; renderPage=async function(){ const r=await f.apply(this,arguments); try{label();}catch(_){} return r; }; }
+  function rowHTML(pg){
+    const fl=frFloorLabel(pg), nm=getPageName(pg);
+    const name=[fl, nm&&nm!==fl?nm:''].filter(Boolean).join(' · ');
+    const chips=LAYERS.filter(featOn).map(l=>{
+      const n=markups.filter(m=>m.page===pg&&m.layer===l.key).length; if(!n)return '';
+      let pct=''; try{ const x=pgSumData(pg,l.key); if(x.T>0)pct=` · ${Math.round(Math.min(999,x.D/x.T*100))}%`; }catch(_){}
+      return `<span class="c" title="${prEsc(l.name)}"><i style="background:${l.color}"></i>${n}${pct}</span>`;
+    }).join('');
+    return `<div class="r${pg===pageNum?' cur':''}" data-pg="${pg}"><b>${pg}</b><span class="n">${prEsc(name)}</span>${chips||'<span class="none">ยังไม่มีจุด</span>'}</div>`;
+  }
+  function close(){ const p=document.getElementById('r33Pop'); if(p)p.remove(); btn.classList.remove('open'); document.removeEventListener('pointerdown',outside,true); document.removeEventListener('keydown',esc,true); }
+  function outside(e){ const p=document.getElementById('r33Pop'); if(p&&!p.contains(e.target)&&!btn.contains(e.target))close(); }
+  function esc(e){ if(e.key==='Escape')close(); }
+  function open(){
+    if(!pdfDoc)return;
+    close();
+    const N=pdfDoc.numPages; let rows=''; for(let pg=1;pg<=N;pg++)rows+=rowHTML(pg);
+    const p=document.createElement('div'); p.id='r33Pop';
+    p.innerHTML=`<div class="h">เลือกแผ่น<span>ทั้งหมด ${N} แผ่น</span></div><div class="lst">${rows}</div>`;
+    document.body.appendChild(p);
+    const r=btn.getBoundingClientRect(), W=p.offsetWidth;
+    p.style.top=(r.bottom+6)+'px';
+    p.style.left=Math.max(6,Math.min(window.innerWidth-W-6,r.left+r.width/2-W/2))+'px';
+    p.querySelector('.lst').style.maxHeight=Math.max(200,window.innerHeight-r.bottom-24-46)+'px';
+    p.querySelector('.lst').onclick=e=>{ const row=e.target.closest('.r'); if(!row)return; const pg=+row.dataset.pg; close();
+      if(pg!==pageNum){ pageNum=pg; try{setMulti(null);}catch(_){} renderPage(); } };
+    const cur=p.querySelector('.r.cur'); if(cur)cur.scrollIntoView({block:'center'});
+    btn.classList.add('open');
+    setTimeout(()=>{ document.addEventListener('pointerdown',outside,true); document.addEventListener('keydown',esc,true); },0);
+  }
+  btn.onclick=()=>{ document.getElementById('r33Pop')?close():open(); };
+  window.r33OpenPagePick=open;
+})();
 
 </script>
 </body>
