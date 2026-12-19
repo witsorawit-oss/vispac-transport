@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 31</title>
+<title>Floor Markup Report · rev 32</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 31</span>
+    Markup Report <span class="rev-tag">rev 32</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 31';
+const APP_REV='rev 32';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -7225,6 +7225,21 @@ td[style*="c0392b"]{color:#000!important;background:#fdf0e3}
 .acal svg{display:block;width:100%;height:auto}
 .acal-leg{display:flex;flex-wrap:wrap;gap:2mm 5mm;font-size:8.5pt;margin:0 0 1mm}
 .acal-leg i{display:inline-block;width:14px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+/* rev 32: หน้าแบบแนวนอน แยกหมวดซ้าย–ขวา */
+@page land{size:A4 landscape;margin:12mm 13mm 13mm}
+.page.land{page:land;width:297mm;min-height:210mm}
+@media print{.page.land{width:auto;min-height:0}}
+.r32cols{display:grid;gap:5mm;align-items:start}
+.r32cols.n1{grid-template-columns:1.75fr 1fr}.r32cols.n2{grid-template-columns:1fr 1fr}.r32cols.n3{grid-template-columns:1fr 1fr 1fr}
+.r32cap{font-size:10pt;font-weight:700;margin:0 0 1.5mm;display:flex;align-items:center;gap:5px;color:#000}
+.r32cap .dot{width:11px;height:11px;border-radius:2px}
+.r32cap .s{margin-left:auto;font-weight:400;font-size:9pt}
+.page.land .fig{display:flex;justify-content:center;background:#fff}
+.page.land .fig img{width:auto;max-width:100%;max-height:118mm}
+.r32cols.n1 .fig img{max-height:150mm}
+.page.land .t{font-size:8.4pt}
+.page.land .t td,.page.land .t th{padding-top:.6mm;padding-bottom:.6mm}
+.r32cols.n1 .t{margin-top:7mm}
 `;
 
 // ── ข้อมูลโครงการเพิ่มเติม (ผู้ว่าจ้าง / ระยะเวลาสัญญา) ──
@@ -7429,25 +7444,8 @@ async function printReport(mode,only){
     <h2><span class="no">${S()}.</span>ความคืบหน้าตามรายการ BOQ</h2>${meetProgressTableV3(D,sel)}${r29UnlinkedNote(PL.map(l=>l.key),cut)}
     <h2><span class="no">${S()}.</span>ความคืบหน้าแยกตามแผ่นแบบ</h2>${sheetTbl}
     <h2><span class="no">${S()}.</span>เปรียบเทียบแผนกับผลงานจริง</h2>${rptChart(el,PL,cut)}</section>`;
-  // ── หน้า 3: แบบแสดงพื้นที่ (แผ่นละหน้า) ──
-  const pagesMk=[...new Set(WM().map(m=>m.page))].sort((a,b)=>a-b);
-  let page3='';
-  const drawSec=S();
-  for(let k=0;k<pagesMk.length;k++){
-    const pg=pagesMk[k]; say(`กำลังเตรียมแบบแผ่นที่ ${k+1}/${pagesMk.length}...`);
-    const mks=WM().filter(m=>m.page===pg);
-    let img='';
-    if(pdfDoc){try{img=await sheetImage(pg,mks,1.5);}catch(e){console.warn('แผ่น',pg,e);}}
-    await new Promise(r=>setTimeout(r,0));
-    const rows=PL.filter(l=>mks.some(m=>m.layer===l.key)).map(l=>{const ls=mks.filter(m=>m.layer===l.key).sort((a,b)=>mkNo(a)-mkNo(b));
-      return `<tr class="g"><td class="c">${layerNo(l.key)}</td><td colspan="5"><span class="dot" style="background:${l.color}"></span>หมวดที่ ${layerNo(l.key)} ${esc(l.name)}</td></tr>`+ls.map(m=>{const dd=durDays(m.start,m.end);
-        return `<tr><td class="c">${mkCode(m)}</td><td>${esc(m.note)||'-'}</td><td class="n">${m.area?fmtQ(m.area):'-'}</td><td class="c">${thDate(m.start)||'-'}</td><td class="c">${isDoneMk(m,cut)?thDate(m.end):(m.end?thDate(m.end)+' (ยังไม่ถึง)':'กำลังดำเนินการ')}</td><td class="n">${dd?dd+' วัน':'–'}</td></tr>`;}).join('');}).join('');
-    page3+=`<section class="page">${rptHead(P,title)}
-      <h2><span class="no">${drawSec}${pagesMk.length>1?'.'+(k+1):''}.</span>แบบแสดงพื้นที่ดำเนินการ — ${esc(getPageLabel(pg))}</h2>
-      ${img?`<div class="fig"><img src="${img}" alt=""></div>`:'<div class="empty">— ไม่มีไฟล์แบบในโครงการนี้ —</div>'}
-      <div class="legend">${PL.filter(l=>mks.some(m=>m.layer===l.key)).map(l=>`<span><span class="dot" style="background:${l.color};opacity:.6"></span>${esc(l.name)}</span>`).join('')}<span>เลขในวงกลม = ลำดับในตารางด้านล่าง</span></div>
-      <table class="t"><tr><th style="width:9%">ลำดับ</th><th>ตำแหน่ง</th><th style="width:14%">พื้นที่ (ตร.ม.)</th><th style="width:15%">วันเริ่ม</th><th style="width:19%">วันเสร็จ</th><th style="width:11%">ระยะเวลา</th></tr>${rows}</table></section>`;
-  }
+  // ── หน้า 3: แบบแสดงพื้นที่ (rev 32: แนวนอน แยกหมวดซ้าย–ขวา + รูปถ่ายของชั้นนั้นต่อท้าย) ──
+  const page3=await r32DrawPages(P,title,PL,WM,cut,S(),say);
   // ── หน้า 4: บันทึกประชุม ──
   let page4='';
   if(hasMeet){ say('กำลังเตรียมบันทึกประชุม...'); let pim=''; try{pim=await planImagesHTML(mSel.planId);}catch(_){} page4=rptMeetingPage(P,mSel,S(),pim); }
@@ -7456,13 +7454,12 @@ async function printReport(mode,only){
   let n=0;
   const phHTML=phs.length?`<div class="ph-grid">${phs.map(m=>m.photos.map(src=>`<figure><img src="${src}" alt=""><figcaption><b>ภาพที่ ${++n}</b> ${mkCode(m)} ${esc(layerZone(m.layer))}${m.note?' · '+esc(m.note):''}${m.end?' ('+thDate(m.end)+')':''}</figcaption></figure>`).join('')).join('')}</div>`:'<div class="empty">— ไม่มีภาพถ่ายแนบ —</div>';
   const page5=`<section class="page">${rptHead(P,title)}
-    <h2><span class="no">ก</span>ภาคผนวก ก ภาพถ่ายหน้างาน</h2>${phHTML}
     <h2><span class="no">ข</span>ภาคผนวก ข ปฏิทินระยะเวลางาน</h2>${r31ArrowCal(sel)}</section>`;
   const fileName=`${P.name}-รายงานความคืบหน้า-${cut}`.replace(/[\\/:*?"<>|]/g,'-');
   const html=`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fileName)}</title><style>${appFontCSS()}${RPT_CSS}</style></head><body>
     <div class="tb"><button onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button><span>กระดาษ A4 · ขอบกระดาษ "ค่าเริ่มต้น" · เปิดพื้นหลังกราฟิก · ${audience==='external'?'ฉบับเจ้าของงาน / ที่ปรึกษา: ไม่แสดงมูลค่า':'ฉบับใช้ภายในบริษัท'}</span></div>${warns.length?`<div class="tb-warn">⚠ ควรตรวจก่อนส่ง: ${warns.map(esc).join(' · ')}</div>`:''}
     ${page1}${page2}${page3}${page4}${page5}
-    <script>(function(){var mm=96/25.4,H=271*mm;function pagesOf(sec){var used=0,n=1;[].slice.call(sec.children).forEach(function(c){var cs=getComputedStyle(c);var h=c.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);var avoid=/avoid/.test(cs.breakInside)||/avoid/.test(cs.pageBreakInside);if(used+h<=H){used+=h;return;} if(avoid&&h<=H){n++;used=h;return;} var rem=h-(H-used);n+=Math.ceil(rem/H);used=rem%H||H;});return n;}var s=[].slice.call(document.querySelectorAll('.page')),st=[],t=0;s.forEach(function(p){st.push(t+1);t+=pagesOf(p);});s.forEach(function(p,i){var e=p.querySelector('.pg');if(e)e.textContent=st[i]+' / '+t;});})();<\/script></body></html>`;
+    <script>(function(){var mm=96/25.4;function pagesOf(sec){var H=(sec.classList.contains('land')?184:271)*mm,used=0,n=1;[].slice.call(sec.children).forEach(function(c){var cs=getComputedStyle(c);var h=c.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);var avoid=/avoid/.test(cs.breakInside)||/avoid/.test(cs.pageBreakInside);if(used+h<=H){used+=h;return;} if(avoid&&h<=H){n++;used=h;return;} var rem=h-(H-used);n+=Math.ceil(rem/H);used=rem%H||H;});return n;}var s=[].slice.call(document.querySelectorAll('.page')),st=[],t=0;s.forEach(function(p){st.push(t+1);t+=pagesOf(p);});s.forEach(function(p,i){var e=p.querySelector('.pg');if(e)e.textContent=st[i]+' / '+t;});})();<\/script></body></html>`;
   showPrintResult(w,html);
 }
 function addDays(iso,n){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
@@ -7480,7 +7477,7 @@ async function printMeeting(){ // พิมพ์เฉพาะบันทึ�
   const html=`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${prEsc(fileName)}</title><style>${appFontCSS()}${RPT_CSS}${extraCSS}</style></head><body>
     <div class="tb"><button onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button><span>เก็บเข้าระบบ EPR-Mango รูปแบบ PDF</span></div>${probs.length?`<div class="tb-warn">⚠ ยังไม่ครบ: ${probs.map(prEsc).join(' · ')}</div>`:''}
     ${rptMeetingPage(P,m,0,planImgs)}
-    <script>(function(){var mm=96/25.4,H=271*mm;function pagesOf(sec){var used=0,n=1;[].slice.call(sec.children).forEach(function(c){var cs=getComputedStyle(c);var h=c.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);var avoid=/avoid/.test(cs.breakInside)||/avoid/.test(cs.pageBreakInside);if(used+h<=H){used+=h;return;} if(avoid&&h<=H){n++;used=h;return;} var rem=h-(H-used);n+=Math.ceil(rem/H);used=rem%H||H;});return n;}var s=[].slice.call(document.querySelectorAll('.page')),st=[],t=0;s.forEach(function(p){st.push(t+1);t+=pagesOf(p);});s.forEach(function(p,i){var e=p.querySelector('.pg');if(e)e.textContent=st[i]+' / '+t;});})();<\/script></body></html>`;
+    <script>(function(){var mm=96/25.4;function pagesOf(sec){var H=(sec.classList.contains('land')?184:271)*mm,used=0,n=1;[].slice.call(sec.children).forEach(function(c){var cs=getComputedStyle(c);var h=c.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);var avoid=/avoid/.test(cs.breakInside)||/avoid/.test(cs.pageBreakInside);if(used+h<=H){used+=h;return;} if(avoid&&h<=H){n++;used=h;return;} var rem=h-(H-used);n+=Math.ceil(rem/H);used=rem%H||H;});return n;}var s=[].slice.call(document.querySelectorAll('.page')),st=[],t=0;s.forEach(function(p){st.push(t+1);t+=pagesOf(p);});s.forEach(function(p,i){var e=p.querySelector('.pg');if(e)e.textContent=st[i]+' / '+t;});})();<\/script></body></html>`;
   showPrintResult(w,html);
 }
 
@@ -10638,28 +10635,11 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const ov=document
 // 8 แถบเลื่อนซ้ายขวาเห็นตลอด · 9 หน้าตาโทนเทาอ่อน ปุ่มหลักเทาถ่าน แถบรายการจุดบรรทัดเดียว เมนูตั้งค่าแบบแผ่นข้าง
 (function(){
 const css=`
-:root{--bg:#dfe2e6;--bg2:#eef0f2;--bg3:#e3e6e9;--border:#cdd1d6;--border2:#bcc2c9;
-  --accent:#4a5260;--accent2:#3a414c;--text:#111827;--text2:#1f2937;--green:#15803d;--red:#b91c1c;--blue:#1d4ed8;color-scheme:light}
-input,select,textarea{color-scheme:light}
-.set-fld input,.mk-card input,.mk-card select,.r30-f,.pq-t input,.pq-t select,.po-items input,.mkpop input,.mkpop select,.mkpop textarea{background:#fff!important;color:#111827!important}
-.hbtn.pri,.po-steps span.on i,.st-btn,.boq-tab.active,.pin span,.mkpop-save,#restoreBar button.pri,.ph-btn.pri,.mst.warn .n,#printFallback button.pri,body.r27-tab .side-reopen b{color:#fff!important}
-[style*="background:var(--accent)"]{color:#fff!important}
-.cwrap,.cpad{background:#cfd3d8!important}
-.insight-wrap,.insight-body,.ins-card{background:#eef0f2!important;color:#111827!important}
-.hmenu{box-shadow:0 10px 28px rgba(0,0,0,.18)!important}
-.layer-cue{background:rgba(255,255,255,.94)!important;color:#111827!important}
-.multi-hint{background:rgba(219,234,254,.96)!important;color:#111827!important}
-.po-overlay,.dash-overlay{background:rgba(40,45,52,.45)!important}
-svg [fill="#2a3045"]{fill:#d5d9de}
-svg text[fill="#e8ecf4"]{fill:#111827}
-svg [stroke="#2a3045"]{stroke:#cdd1d6}
-svg [stroke="#181c27"]{stroke:#eef0f2}
-.mkpop-overlay{background:rgba(40,45,52,.45)!important}
 /* แถบเลื่อนเห็นชัด ทั้งแอป */
-*{scrollbar-width:auto;scrollbar-color:#6b7280 #d5d9de}
+*{scrollbar-width:auto;scrollbar-color:var(--sb-thumb) var(--sb-track)}
 ::-webkit-scrollbar{width:14px;height:14px}
-::-webkit-scrollbar-track{background:#d5d9de;border-radius:7px}
-::-webkit-scrollbar-thumb{background:#6b7280;border-radius:7px;border:3px solid #d5d9de}
+::-webkit-scrollbar-track{background:var(--sb-track);border-radius:7px}
+::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:7px;border:3px solid var(--sb-track)}
 ::-webkit-scrollbar-thumb:hover{background:#4b5563}
 /* แถบเลื่อนซ้ายขวาที่ค้างท้ายกรอบตาราง (ใช้ได้ทุกเครื่อง รวมแท็บเล็ต) */
 .r31-hbar{display:flex;align-items:center;gap:10px;padding:8px 4px 2px;font-size:13px;color:var(--text2)}
@@ -10948,6 +10928,253 @@ function r31Dates(m){ const f=s=>{ try{ return thDate(s)||''; }catch(_){ return 
     if(m.hidden&&b)b.remove(); };
   new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:['hidden']});
 })();
+
+</script>
+<script>
+// ══════ rev 32 ══════
+// 1 เปิดมาเป็นโหมดมืดทุกครั้ง + สวิตช์ "โหมดมืด" ข้างปุ่มเลื่อน + แท็บหมวดที่เลือกเด่น
+// 2 ป้ายขั้นตอนหน้ารายการ PO กดได้ ปุ่มของขั้นที่ต้องทำต่อขึ้นกรอบเน้น
+// 3 รายงาน: หน้าแบบแนวนอน แยกภาพตามหมวด ตัดกรอบชื่อแบบ เลขจุดกลางกรอบ ป้ายขอบดำ ป้ายวันที่ที่ซ้อนย้ายออกพร้อมเส้นชี้
+// 4 รายงาน: รูปถ่ายต่อท้ายแบบของแต่ละชั้น  5 ปุ่มรูปตาบนแท็บหมวด → สวิตช์ แสดง/ซ่อน
+const R32_THEME=`
+:root{--bg:#dfe2e6;--bg2:#eef0f2;--bg3:#e3e6e9;--border:#cdd1d6;--border2:#bcc2c9;
+  --accent:#4a5260;--accent2:#3a414c;--text:#111827;--text2:#1f2937;--green:#15803d;--red:#b91c1c;--blue:#1d4ed8;color-scheme:light;
+  --sb-track:#d5d9de;--sb-thumb:#6b7280}
+input,select,textarea{color-scheme:light}
+.set-fld input,.mk-card input,.mk-card select,.r30-f,.pq-t input,.pq-t select,.po-items input,.mkpop input,.mkpop select,.mkpop textarea{background:#fff!important;color:#111827!important}
+.hbtn.pri,.po-steps span.on i,.st-btn,.boq-tab.active,.pin span,.mkpop-save,#restoreBar button.pri,.ph-btn.pri,.mst.warn .n,#printFallback button.pri,body.r27-tab .side-reopen b{color:#fff!important}
+[style*="background:var(--accent)"]{color:#fff!important}
+.cwrap,.cpad{background:#cfd3d8!important}
+.insight-wrap,.insight-body,.ins-card{background:#eef0f2!important;color:#111827!important}
+.hmenu{box-shadow:0 10px 28px rgba(0,0,0,.18)!important}
+.layer-cue{background:rgba(255,255,255,.94)!important;color:#111827!important}
+.multi-hint{background:rgba(219,234,254,.96)!important;color:#111827!important}
+.po-overlay,.dash-overlay{background:rgba(40,45,52,.45)!important}
+svg [fill="#2a3045"]{fill:#d5d9de}
+svg text[fill="#e8ecf4"]{fill:#111827}
+svg [stroke="#2a3045"]{stroke:#cdd1d6}
+svg [stroke="#181c27"]{stroke:#eef0f2}
+.mkpop-overlay{background:rgba(40,45,52,.45)!important}
+`;
+(function(){
+  const base=document.createElement('style'); base.id='r32css'; base.textContent=`
+:root{--sb-track:#262c3d;--sb-thumb:#7a849c}
+/* แท็บหมวดงานที่เลือกอยู่: พื้นสีอ่อนของหมวด + ขีดหนาด้านล่าง */
+.layer-bar{overflow-x:auto;scrollbar-width:thin}
+.layer-bar>*{flex-shrink:0}
+.layer-tab{flex:1 0 auto!important;justify-content:flex-start!important;white-space:nowrap;padding-left:11px!important;padding-right:10px!important}
+.layer-tab,.layer-tab *{font-size:12.5px}
+body.r27-tab .layer-bar .layer-tab,body.r27-tab .layer-bar .layer-tab *{font-size:13.5px}
+.layer-tab .layer-eye.r32sw{min-height:38px}
+.layer-tab.active{background:color-mix(in srgb,var(--lyr-color) 20%,var(--bg2));border-bottom-width:4px!important;font-weight:700;color:var(--text)!important}
+.layer-tab .layer-eye{position:static!important;opacity:1!important;margin-left:4px;flex-shrink:0}
+.layer-tab .layer-eye.r32sw{margin-left:auto;display:flex;align-items:center;gap:5px;padding:2px 0 2px 6px;font:inherit;font-size:12px;font-weight:600;color:var(--text)}
+.r32-sw{width:40px;height:23px;border-radius:12px;background:#9aa1aa;position:relative;display:inline-block;flex-shrink:0;transition:background .15s}
+.r32-sw i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .15s}
+.r32-sw.on{background:#2f9e5a}.r32-sw.on i{left:20px}
+.r32sw .t{min-width:26px;text-align:left}
+/* สวิตช์โหมดมืด ข้างปุ่มเลื่อน */
+.r32-mode .lb2{display:none}
+@media(max-width:900px){.r32-mode .lb{display:none}.r32-mode .lb2{display:inline}.r32-mode{padding:0 6px;gap:4px}}
+.r32-mode{display:inline-flex;align-items:center;gap:7px;padding:0 10px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;user-select:none;min-height:36px;white-space:nowrap}
+/* ป้ายขั้นตอน PO กดได้ + ปุ่มที่ต้องทำต่อ */
+#poSteps span{cursor:pointer}
+#poSteps span:hover{text-decoration:underline}
+.r32-hot{outline:3px solid #f4a726!important;outline-offset:2px;animation:r32p 1.4s ease-in-out infinite}
+@keyframes r32p{50%{outline-color:rgba(244,167,38,.25)}}
+/* ป้ายสถานะในแถบข้างให้อ่านได้ทั้งสองโหมด */
+.r31-row .s.w,.r31-psum .w{color:#111827!important}
+.r31-hbar input{background:var(--sb-track)!important}
+.po-items input:not([type=checkbox]){background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:5px}
+`; document.head.appendChild(base);
+  const T=document.createElement('style'); T.id='r32theme'; T.textContent=R32_THEME; T.media='not all'; document.head.appendChild(T);
+})();
+// ── 1: โหมดมืดเป็นค่าหลักทุกครั้งที่เปิดแอป · สวิตช์ปิด = โหมดเทา (ใช้ชั่วคราว ไม่จำ) ──
+let r32Dark=true;
+function r32SetDark(on){
+  r32Dark=!!on; const T=document.getElementById('r32theme'); if(T)T.media=r32Dark?'not all':'all';
+  const s=document.querySelector('#r32Mode .r32-sw'); if(s)s.classList.toggle('on',r32Dark);
+  try{redraw();}catch(_){}
+}
+(function(){
+  const pan=document.querySelector('.ctools .tgrp .pill[data-tool="pan"]'); if(!pan)return;
+  const b=document.createElement('label'); b.id='r32Mode'; b.className='r32-mode'; b.title='สลับโหมดมืด / โหมดเทา (เปิดแอปใหม่จะกลับเป็นโหมดมืด)';
+  b.innerHTML='<span class="r32-sw on"><i></i></span><span class="lb">โหมดมืด</span><span class="lb2">มืด</span>';
+  b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); r32SetDark(!r32Dark); };
+  pan.after(b);
+})();
+
+// ── 5: ปุ่มรูปตา → สวิตช์ แสดง / ซ่อน ──
+(function(){
+  const base=renderLayerBar;
+  renderLayerBar=function(){
+    const r=base.apply(this,arguments);
+    try{
+      document.querySelectorAll('#layerBar .layer-tab').forEach(tab=>{
+        const m=String(tab.getAttribute('onclick')||'').match(/setLayer\('([^']+)'\)/); if(!m)return;
+        const l=ALL_LAYERS.find(x=>x.key===m[1]); const btn=tab.querySelector('button.layer-eye[title="ซ่อน/แสดง"]'); if(!l||!btn)return;
+        btn.classList.add('r32sw'); btn.title=l.visible?'แสดงอยู่ — แตะเพื่อซ่อนกรอบของหมวดนี้บนแบบ':'ซ่อนอยู่ — แตะเพื่อแสดง';
+        btn.innerHTML=`<span class="r32-sw ${l.visible?'on':''}"><i></i></span><span class="t">${l.visible?'แสดง':'ซ่อน'}</span>`;
+      });
+    }catch(e){ console.warn('r32 lb',e); }
+    return r;
+  };
+  try{ renderLayerBar(); }catch(_){}
+})();
+
+// ── 2: ป้ายขั้นตอนหน้ารายการ PO กดได้ ──
+function r32Hint(t){ try{ if(typeof r31Toast==='function')return r31Toast(t); }catch(_){} alert(t); }
+function r32PoBtns(){
+  return {
+    1:document.querySelector('button[onclick*="poPdfIn"]'),
+    2:(()=>{ const b=document.getElementById('poScanBtn'); return b&&b.style.display!=='none'?b:null; })(),
+    3:document.querySelector('#poParsedBox .po-parsed-h button'),
+    4:document.querySelector('button[onclick^="poMatchApply"]')||document.querySelector('button[onclick^="syncPoToMarkups"]')
+  };
+}
+function r32PoStep(n){
+  const B=r32PoBtns();
+  if(n===1){ const i=document.getElementById('poPdfIn'); if(i)i.click(); return; }
+  if(n===2){ if(B[2]){ B[2].click(); } else r32Hint('ยังไม่ได้เปิดไฟล์ใบเสนอราคา — กดขั้นที่ 1 ก่อน'); return; }
+  if(n===3){ if(B[3]){ B[3].click(); } else r32Hint('ยังไม่มีรายการให้ตรวจ — กดขั้นที่ 2 "อ่านรายการจากไฟล์นี้" ก่อน'); return; }
+  if(n===4){ try{ syncPoToMarkups(); }catch(e){ r32Hint('จับคู่ไม่ได้: '+e.message); } }
+}
+(function(){
+  if(typeof poStepsRender!=='function')return;
+  const base=poStepsRender;
+  poStepsRender=function(){
+    const r=base.apply(this,arguments);
+    try{
+      const el=document.getElementById('poSteps'); if(!el)return r;
+      const sp=[...el.querySelectorAll('span')]; let cur=0;
+      sp.forEach((s,i)=>{ s.title='กดเพื่อทำขั้นนี้'; s.onclick=()=>r32PoStep(i+1); if(s.classList.contains('on'))cur=i+1; });
+      document.querySelectorAll('.r32-hot').forEach(b=>b.classList.remove('r32-hot'));
+      // มีรายการอยู่แล้วและไม่ได้เปิดไฟล์ใหม่ → ขั้นที่ต้องทำต่อคือจับคู่กับพื้นที่
+      const next=(cur===1&&poItems.length)?4:cur;
+      const b=r32PoBtns()[next]; if(b)b.classList.add('r32-hot');
+    }catch(e){ console.warn('r32 steps',e); }
+    return r;
+  };
+  ['renderPoParsed','renderPoItems','poMatchClose','renderPoMatch','poMatchApply'].forEach(fn=>{ if(typeof window[fn]!=='function')return; const f=window[fn];
+    window[fn]=function(){ const r=f.apply(this,arguments); try{ setTimeout(poStepsRender,30); }catch(_){} return r; }; });
+})();
+
+// ── 3: ภาพแบบในรายงาน ──
+function r32TitleCut(c){ // เส้นตั้งขอบซ้ายของกรอบชื่อแบบด้านขวาของแผ่น → x ที่จะตัด (null = ไม่พบ)
+  const W=c.width,H=c.height, s=Math.min(1,900/W), w=Math.round(W*s), h=Math.round(H*s);
+  const t=document.createElement('canvas'); t.width=w; t.height=h; const x=t.getContext('2d'); x.drawImage(c,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data; let best=null;
+  for(let i=Math.round(w*.55);i<Math.round(w*.97);i++){ let run=0,maxrun=0;
+    for(let j=0;j<h;j++){ const k=(j*w+i)*4; if(d[k]+d[k+1]+d[k+2]<300){ if(++run>maxrun)maxrun=run; } else run=0; }
+    if(maxrun>h*.55){ best=i; break; } }
+  t.width=t.height=0;
+  return best==null?null:best/s;
+}
+function r32Pt(m,W){ // จุดในกรอบหลักที่ห่างขอบมากที่สุด (พิกัดของภาพกว้าง W)
+  const s=m.shape; if(!s)return null; const f=W/(m.canvasW||W);
+  let P=s.type==='rect'?[{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}]:(s.points||[]);
+  P=P.map(p=>({x:p.x*f,y:p.y*f})); if(P.length<3)return null;
+  const xs=P.map(p=>p.x),ys=P.map(p=>p.y),x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
+  const inside=(x,y)=>{ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i],b=P[j]; if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c; } return c; };
+  const dseg=(x,y,a,b)=>{ const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy; let t=l?((x-a.x)*dx+(y-a.y)*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(x-a.x-t*dx,y-a.y-t*dy); };
+  let best=null,bd=-1; const N=24;
+  for(let i=1;i<N;i++)for(let j=1;j<N;j++){ const x=x1+(x2-x1)*i/N,y=y1+(y2-y1)*j/N; if(!inside(x,y))continue;
+    let d=1e9; for(let k=0,l=P.length-1;k<P.length;l=k++)d=Math.min(d,dseg(x,y,P[k],P[l])); if(d>bd){bd=d;best={x,y};} }
+  return best||{x:(x1+x2)/2,y:(y1+y2)/2};
+}
+function r32Round(x,X,Y,W,H,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r); x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); }
+function r32Badge(x,m,txt,cx,cy,k){ // เลขจุด: ตัวดำบนป้ายสีของจุด ขอบดำ
+  x.font=`700 ${10*k}px Sarabun`; const r=9*k, hw=Math.max(r,x.measureText(txt).width/2+5*k);
+  x.fillStyle=m.stroke; r32Round(x,cx-hw,cy-r,hw*2,r*2,r); x.fill();
+  x.lineWidth=1.4*k; x.strokeStyle='#000'; x.stroke();
+  x.fillStyle='#000'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,cx,cy+.5*k); x.textAlign='start'; x.textBaseline='alphabetic';
+}
+function r32Chip(x,m,R){ // ป้ายวันที่: พื้นขาว ขอบดำ จุดสีของจุด ตัวดำ
+  const {X,Y,w,h,k,txt}=R, r=h/2;
+  x.fillStyle='rgba(255,255,255,.95)'; r32Round(x,X,Y,w,h,r); x.fill(); x.lineWidth=1.1*k; x.strokeStyle='#000'; x.stroke();
+  x.fillStyle=m.stroke; x.beginPath(); x.arc(X+9*k,Y+h/2,3.6*k,0,7); x.fill(); x.lineWidth=.7*k; x.stroke();
+  x.font=`400 ${11*k}px Sarabun`; x.fillStyle='#000'; x.textBaseline='middle'; x.fillText(txt,X+17*k,Y+h/2+.5*k); x.textBaseline='alphabetic';
+}
+async function r32SheetImage(pg,mks,scale){
+  const base=await renderPageToCanvas(pg,scale||1.6);
+  const c=document.createElement('canvas'); c.width=base.width; c.height=base.height;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(base,0,0);
+  // ตัดกรอบชื่อแบบด้านขวา — ถ้ามีกรอบงานเลยเส้นตัด ไม่ตัด
+  let cut=null; try{ cut=r32TitleCut(base); }catch(_){}
+  const W=c.width, lab=[];
+  mks.forEach(m=>drawMarkupShape(x,m,mkCode(m),{k:2.2,collect:lab}));
+  if(cut){ const mx=Math.max(0,...mks.map(m=>{ const bb=mkShapesBBox([m.shape,...(m.extraShapes||[])]); return bb?bb.x2*W/(m.canvasW||W):0; })); if(mx>cut-4)cut=null; }
+  const XW=cut?Math.round(cut)-2:W, HH=c.height;
+  const placed=[], hit=a=>placed.some(b=>a.X<b.X+b.w&&a.X+a.w>b.X&&a.Y<b.Y+b.h&&a.Y+a.h>b.Y);
+  const boxes=lab.map(L=>L.bb).filter(Boolean);
+  const inShape=R=>boxes.some(b=>R.X<b.x2&&R.X+R.w>b.x1&&R.Y<b.y2&&R.Y+R.h>b.y1);
+  const inCanvas=R=>R.X>=4&&R.Y>=4&&R.X+R.w<=XW-4&&R.Y+R.h<=HH-4;
+  // 1) เลขจุดกลางกรอบ
+  const items=lab.map(L=>{ const p=r32Pt(L.m,W)||{x:L.bb.cx,y:L.bb.cy}; const k=L.k; x.font=`700 ${10*k}px Sarabun`;
+    const r=9*k, hw=Math.max(r,x.measureText(String(L.idx)).width/2+5*k); const B={X:p.x-hw,Y:p.y-r,w:hw*2,h:r*2};
+    for(let i=0;i<8&&hit(B);i++)B.Y+=B.h+2*k; placed.push(B); return {L,B,cx:B.X+hw,cy:B.Y+r,k}; });
+  // 2) ป้ายวันที่: ใต้เลขจุดถ้าว่าง ไม่งั้นย้ายออกไปที่ว่างนอกกรอบ + เส้นชี้
+  const chips=[];
+  items.sort((a,b)=>a.cy-b.cy).forEach(it=>{
+    const m=it.L.m, k=it.k, dr=fmtDateRange(m.start,m.end); if(!dr)return;
+    x.font=`400 ${11*k}px Sarabun`; const h=18*k;
+    const mk=t=>({txt:t,w:x.measureText(t).width+25*k,h,k});
+    let R=Object.assign(mk(dr),{}); R.X=it.cx-R.w/2; R.Y=it.B.Y+it.B.h+2*k;
+    // ใต้ / บน / ขวา / ซ้าย ของเลขจุด ถ้าว่างก็วางชิดเลย (ไม่ต้องมีเส้นชี้)
+    const near=[[it.cx-R.w/2,it.B.Y+it.B.h+2*k],[it.cx-R.w/2,it.B.Y-h-2*k],[it.B.X+it.B.w+3*k,it.cy-h/2],[it.B.X-R.w-3*k,it.cy-h/2]];
+    for(const [X,Y] of near){ const C={...R,X,Y}; if(!hit(C)&&inCanvas(C)){ placed.push(C); chips.push({m,R:C}); return; } }
+    R=mk(`${mkCode(m)} · ${dr}`); let best=null, fb=null;
+    for(let rad=3*h;rad<Math.max(XW,HH)&&!best;rad+=h*1.2){
+      for(let a=0;a<24;a++){ const ang=a/24*Math.PI*2; const C={...R,X:it.cx+Math.cos(ang)*rad-R.w/2,Y:it.cy+Math.sin(ang)*rad-R.h/2};
+        if(!inCanvas(C)||hit(C))continue; if(!fb)fb=C; if(!inShape(C)){ best=C; break; } } }
+    const P=best||fb; if(!P)return;
+    placed.push(P); chips.push({m,R:P,lead:it});
+  });
+  // วาด: เส้นชี้ → เลขจุด → ป้ายวันที่
+  chips.filter(o=>o.lead).forEach(o=>{ const R=o.R, it=o.lead, tx=Math.max(R.X,Math.min(it.cx,R.X+R.w)), ty=Math.max(R.Y,Math.min(it.cy,R.Y+R.h));
+    x.lineCap='round'; x.strokeStyle='rgba(255,255,255,.9)'; x.lineWidth=3.6*it.k; x.beginPath(); x.moveTo(it.cx,it.cy); x.lineTo(tx,ty); x.stroke();
+    x.strokeStyle='#000'; x.lineWidth=1.5*it.k; x.beginPath(); x.moveTo(it.cx,it.cy); x.lineTo(tx,ty); x.stroke();
+    x.fillStyle='#000'; x.beginPath(); x.arc(tx,ty,2.2*it.k,0,7); x.fill(); });
+  items.forEach(it=>r32Badge(x,it.L.m,String(it.L.idx),it.cx,it.cy,it.k));
+  chips.forEach(o=>r32Chip(x,o.m,o.R));
+  let out=c;
+  if(cut){ out=document.createElement('canvas'); out.width=XW; out.height=HH; out.getContext('2d').drawImage(c,0,0); }
+  const url=out.toDataURL('image/jpeg',0.82); c.width=c.height=0; base.width=base.height=0; if(out!==c)out.width=out.height=0;
+  return url;
+}
+// หน้าแบบของรายงานประจำเดือน: แนวนอน แยกหมวดซ้าย–ขวา ต่อด้วยรูปถ่ายของชั้นนั้น
+async function r32DrawPages(P,title,PL,WM,cut,secNo,say){
+  const esc=prEsc, pagesMk=[...new Set(WM().map(m=>m.page))].sort((a,b)=>a-b); let out='', ph=0;
+  for(let k=0;k<pagesMk.length;k++){
+    const pg=pagesMk[k], mks=WM().filter(m=>m.page===pg), Ls=PL.filter(l=>mks.some(m=>m.layer===l.key));
+    say(`กำลังเตรียมแบบแผ่นที่ ${k+1}/${pagesMk.length}...`);
+    const no=`${secNo}${pagesMk.length>1?'.'+(k+1):''}`;
+    const blocks=[];
+    for(const l of Ls){
+      const ls=mks.filter(m=>m.layer===l.key).sort((a,b)=>mkNo(a)-mkNo(b));
+      let img=''; if(pdfDoc){ try{ img=await r32SheetImage(pg,ls,1.6); }catch(e){ console.warn('แผ่น',pg,e); } }
+      await new Promise(r=>setTimeout(r,0));
+      const sum=ls.reduce((s,m)=>s+(parseFloat(m.area)||0),0);
+      const cap=`<div class="r32cap"><span class="dot" style="background:${l.color}"></span>หมวดที่ ${layerNo(l.key)} ${esc(l.name)}<span class="s">${ls.length} จุด · ${fmtQ(sum)} ตร.ม.</span></div>`;
+      const fig=img?`<div class="fig"><img src="${img}" alt=""></div>`:'<div class="empty">— ไม่มีไฟล์แบบในโครงการนี้ —</div>';
+      const tbl=`<table class="t"><tr><th style="width:12%">เลข</th><th>ตำแหน่ง</th><th style="width:17%">พื้นที่ (ตร.ม.)</th><th style="width:17%">วันเริ่ม</th><th style="width:22%">วันเสร็จ</th></tr>${ls.map(m=>
+        `<tr><td class="c">${mkCode(m)}</td><td>${esc(m.note)||'-'}</td><td class="n">${m.area?fmtQ(m.area):'-'}</td><td class="c">${thDate(m.start)||'-'}</td><td class="c">${isDoneMk(m,cut)?thDate(m.end):(m.end?thDate(m.end)+' (ยังไม่ถึง)':'กำลังดำเนินการ')}</td></tr>`).join('')}</table>`;
+      blocks.push({cap,fig,tbl});
+    }
+    const body=blocks.length===1?`<div class="r32cols n1"><div>${blocks[0].cap}${blocks[0].fig}</div><div>${blocks[0].tbl}</div></div>`
+      :`<div class="r32cols n${Math.min(3,blocks.length)}">${blocks.map(b=>`<div>${b.cap}${b.fig}${b.tbl}</div>`).join('')}</div>`;
+    out+=`<section class="page land">${rptHead(P,title)}<h2><span class="no">${no}.</span>แบบแสดงพื้นที่ดำเนินการ — ${esc(getPageLabel(pg))}</h2>${body}
+      <div class="legend"><span>เลขในป้ายสี = เลขจุดในตาราง · ป้ายขาว = วันที่ทำงาน · ป้ายที่ย้ายออกมามีเส้นชี้กลับไปที่จุด</span></div></section>`;
+    // รูปถ่ายของชั้นนี้ ต่อท้ายแบบ
+    const phs=mks.filter(m=>m.photos&&m.photos.length).sort((a,b)=>layerNo(a.layer)-layerNo(b.layer)||mkNo(a)-mkNo(b));
+    if(phs.length){ say(`กำลังเตรียมรูปถ่ายแผ่นที่ ${k+1}/${pagesMk.length}...`);
+      out+=`<section class="page">${rptHead(P,title)}<h2><span class="no">${no}.</span>รูปถ่ายหน้างาน — ${esc(getPageLabel(pg))}</h2><div class="ph-grid">${
+        phs.map(m=>m.photos.map(src=>`<figure><img src="${src}" alt=""><figcaption><b>ภาพที่ ${++ph}</b> ${mkCode(m)} ${esc(layerZone(m.layer))}${m.note?' · '+esc(m.note):''}${m.end?' ('+thDate(m.end)+')':''}</figcaption></figure>`).join('')).join('')}</div></section>`; }
+  }
+  return out;
+}
+// สวิตช์แสดง/ซ่อนต้องตรงกับค่าที่โหลดจากไฟล์โครงการ
+(function(){ const f=applyProjectData; applyProjectData=async function(){ const r=await f.apply(this,arguments); try{ renderLayerBar(); }catch(_){} return r; }; })();
 
 </script>
 </body>
