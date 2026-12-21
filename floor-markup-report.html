@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 34</title>
+<title>Floor Markup Report · rev 35</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 34</span>
+    Markup Report <span class="rev-tag">rev 35</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 34';
+const APP_REV='rev 35';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -11315,6 +11315,214 @@ pqAutoFill=(function(prev){ return async function(){
   }catch(e){ console.warn('r34 conf',e); }
   renderFloorQty();
 }; })(pqAutoFill);
+
+</script>
+<script>
+// ══════ rev 35 ══════
+// 1 ชื่อรายการแสดงเต็ม: ตาราง BOQ ช่องชื่อสูงตามข้อความ (หน้าปริมาณรายชั้นปรับความกว้างช่องรายการได้)
+// 2 หน้าปริมาณรายชั้น: ลากมุมขวาล่างปรับขนาดหน้าต่าง · ลากเส้นหัวคอลัมน์ปรับความกว้าง
+// 3 แบบเรียบง่าย: ซ่อนช่อง "หมวดงาน" / "ใช้ปริมาณจาก" → ประโยคสั้นใต้ชื่อ แตะแล้วแก้ในกล่อง
+// 4 แอปเลือกที่มาตัวเลขให้เองตามชื่อรายการ (ไม่ทับที่เลือก "พิมพ์เอง" ไว้)  5 ป้ายเหลืองเมื่อรวมทุกชั้นต่างจาก BOQ เกิน 3%
+(function(){
+  const st=document.createElement('style'); st.id='r35css'; st.textContent=`
+.po-it{align-items:start}
+.po-it .no,.po-it .done,.po-it button{padding-top:7px}
+.po-it textarea.r35ta{background:var(--bg3);border:1.5px solid var(--border2);border-radius:6px;color:var(--text);font-family:'Sarabun';font-size:12.5px;line-height:1.45;
+  padding:7px 8px;outline:none;min-width:0;width:100%;box-sizing:border-box;resize:none;overflow:hidden;field-sizing:content;min-height:34px;display:block}
+.po-it textarea.r35ta:focus{border-color:var(--accent)}
+#pqOverlay .mkpop{position:relative}
+#pqOverlay .mkpop.r35sized{max-width:none!important;max-height:none!important}
+#pqOverlay .mkpop.r35sized .mkpop-body{display:flex;flex-direction:column}
+#pqOverlay .mkpop.r35sized #pqBody .pq-wrap{max-height:none;flex:1 1 auto;min-height:180px}
+.r35grip{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;z-index:20;touch-action:none;
+  background:repeating-linear-gradient(135deg,transparent 0 6px,var(--accent) 6px 8.5px);clip-path:polygon(100% 0,100% 100%,0 100%);opacity:.85}
+.r35grip:hover{opacity:1}
+#pqBody .pq-t th{position:sticky}
+.r35cg{position:absolute;right:0;top:0;bottom:0;width:12px;cursor:col-resize;z-index:6;touch-action:none;display:flex;justify-content:center}
+.r35cg:after{content:'';width:3px;margin:6px 0;border-left:1.5px solid var(--border2);border-right:1.5px solid var(--border2)}
+.r35cg:hover:after,.r35cg.on:after{border-color:var(--accent)}
+#pqBody .pq-t td.nm,#pqBody .pq-t th.nm{max-width:var(--r35nm,290px);min-width:var(--r35nm,290px);width:var(--r35nm,290px)}
+#pqBody .pq-t .r35h{display:none!important}
+.r35how{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:400;color:var(--text2);
+  border:1px dashed var(--border2);border-radius:6px;padding:2px 7px;cursor:pointer;line-height:1.4;text-align:left}
+.r35how b{color:var(--text);font-weight:700}
+.r35how .e{color:var(--accent)}
+.r35how:hover{border-color:var(--accent)}
+.r35warn{display:block;margin-top:5px;background:color-mix(in srgb,#f4a726 18%,var(--bg2));color:var(--text);border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:400;line-height:1.45}
+#pqBody .pq-t tr.r35w td.nm{box-shadow:inset 4px 0 #f4a726}
+.r35ref{display:block;font-size:10.5px;color:var(--text2);font-weight:400}
+#r35Pop{position:fixed;z-index:400;width:400px;max-width:94vw;background:var(--bg2);border:1.5px solid var(--accent);border-radius:12px;padding:12px 14px;
+  box-shadow:0 14px 36px rgba(0,0,0,.5);font-size:13px;color:var(--text)}
+#r35Pop .t{font-weight:700;color:var(--accent);margin-bottom:2px}
+#r35Pop .nm{font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.4}
+#r35Pop label{display:block;font-size:12px;color:var(--text2);margin:8px 0 3px}
+#r35Pop select{width:100%;padding:8px;border-radius:7px;border:1.5px solid var(--border2);background:var(--bg3);color:var(--text);font:inherit;font-size:13px}
+#r35Pop .hint{font-size:11.5px;color:var(--text2);margin-top:4px;line-height:1.45}
+#r35Pop .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#r35Pop .bt button{padding:7px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font:inherit;cursor:pointer}
+#r35Pop .bt button.ok{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+`; document.head.appendChild(st);
+})();
+
+// ── 1: ตาราง BOQ — ช่องชื่อสูงตามข้อความ ──
+function r35Grow(ta){ if(!ta)return; ta.style.height='auto'; const h=ta.scrollHeight; if(h>0)ta.style.height=(h+3)+'px'; }
+(function(){
+  const base=renderPoItems;
+  renderPoItems=function(){
+    const r=base.apply(this,arguments);
+    try{
+      document.querySelectorAll('#poItemsList .po-it').forEach(row=>{
+        const inp=row.querySelector('input[onchange*="\'name\'"]'); if(!inp)return;
+        const ta=document.createElement('textarea'); ta.className='r35ta'; ta.rows=1; ta.value=inp.value; ta.placeholder=inp.placeholder||'';
+        ta.setAttribute('onchange',inp.getAttribute('onchange'));
+        ta.addEventListener('input',()=>r35Grow(ta)); ta.addEventListener('focus',()=>r35Grow(ta));
+        inp.replaceWith(ta);
+      });
+      requestAnimationFrame(()=>document.querySelectorAll('#poItemsList textarea.r35ta').forEach(r35Grow));
+    }catch(e){ console.warn('r35 po',e); }
+    return r;
+  };
+  // หน้าต่างเพิ่งเปิด (ตอนวาดยังซ่อนอยู่) → คำนวณความสูงใหม่
+  const ov=document.getElementById('poOverlay');
+  try{ if(ov)new MutationObserver(()=>requestAnimationFrame(()=>document.querySelectorAll('#poItemsList textarea.r35ta').forEach(r35Grow)))
+    .observe(ov,{attributes:true,attributeFilter:['style','class']}); }catch(_){}
+  window.addEventListener('resize',()=>document.querySelectorAll('#poItemsList textarea.r35ta').forEach(r35Grow));
+})();
+
+// ── 4: เลือก "พิมพ์เอง" เอง → จำไว้ ไม่ให้แอปเลือกแทน ──
+(function(){
+  const base=pqSetSrc;
+  pqSetSrc=function(id,src){ const it=poItems.find(x=>String(x.id)===String(id)); if(it)it.srcManual=!src; return base.apply(this,arguments); };
+})();
+function r35AutoSrc(){
+  if(!drawQty.length)return;
+  let ch=0;
+  poItems.forEach(it=>{ if(it.src||it.srcManual||pqHas(it))return; const g=pqGuessSrc(it); if(g){ it.src=g; ch++; } });
+  if(ch){ try{ pqSyncSrc(); Autosave.mark(); }catch(_){} }
+}
+
+// ── 2, 3, 5: หน้าปริมาณรายชั้น ──
+let r35ColW={}, r35Size=null;
+function r35SrcLabel(it){
+  if(!it.src)return '<b>พิมพ์ตัวเลขเองทีละแผ่น</b>';
+  const d=dqGet(it.src); if(!d)return '<b>พิมพ์ตัวเลขเองทีละแผ่น</b>';
+  return 'ดึงจากแบบ <b>'+prEsc(String(d.name).replace(/\s*\((ใช้สั่งวัสดุ)\)/,''))+'</b>';
+}
+function r35ItemWarn(it,unitBad){
+  if(unitBad)return 'หน่วยของรายการกับตัวเลขที่ดึงมาไม่ตรงกัน — แตะประโยคด้านบนเพื่อเลือกที่มาใหม่';
+  const q=parseFloat(it.qty)||0; if(!(q>0))return '';
+  const s=pqSum(it);
+  if(!(s>0))return 'ยังไม่มีตัวเลขรายแผ่น — แตะประโยคด้านบนเพื่อเลือกให้ดึงจากแบบ หรือพิมพ์ตัวเลขเอง';
+  const p=(s-q)/q*100; if(Math.abs(p)<=3)return '';
+  return `รวมทุกชั้น${p>0?'มากกว่า':'น้อยกว่า'} BOQ ${fmtQ(Math.round(Math.abs(p)*10)/10)}% — ตรวจว่าเลือกที่มาตัวเลขถูก หรือพิมพ์ตัวเลขครบทุกแผ่นแล้ว`;
+}
+function r35Decorate(){
+  const t=document.querySelector('#pqBody .pq-t'); if(!t||!t.tHead)return;
+  const hr=t.tHead.rows[0]; const hc=[...hr.cells], n=hc.length;
+  const key=th=>((th.childNodes[0]&&th.childNodes[0].textContent)||th.textContent).trim();
+  const iLay=hc.findIndex(th=>key(th)==='หมวดงาน'), iSrc=hc.findIndex(th=>key(th)==='ใช้ปริมาณจาก');
+  const IL=frItemLayerMap(); let nWarn=0;
+  [...t.rows].forEach(tr=>{
+    const c=[...tr.cells];
+    if(c.length===n){
+      // ป้ายที่มาของแถวอ้างอิง (ส่วน ก) ย้ายไปไว้ใต้ชื่อ
+      if(tr.classList.contains('ref')&&iSrc>=0){ const s=c[iSrc].textContent.trim(); if(s&&c[0]&&!c[0].querySelector('.r35ref'))c[0].insertAdjacentHTML('beforeend',`<span class="r35ref">${prEsc(s)}</span>`); }
+      [iLay,iSrc].forEach(i=>{ if(i>=0&&c[i])c[i].classList.add('r35h'); });
+    }
+    const sel=tr.querySelector('select.pq-lay'); if(!sel)return;
+    const m=String(sel.getAttribute('onchange')||'').match(/pqSetLayer\('([^']+)'/); if(!m)return;
+    const it=poItems.find(x=>String(x.id)===m[1]); if(!it)return;
+    const L=LAYERS.find(l=>l.key===IL.get(String(it.id)));
+    const unitBad=!!tr.querySelector('.pq-warn');
+    const nm=tr.querySelector('td.nm'); if(!nm)return;
+    nm.insertAdjacentHTML('beforeend',`<span class="r35how" role="button" title="แตะเพื่อแก้" onclick="r35Edit('${String(it.id).replace(/'/g,'')}',this)">นับจาก <b>${prEsc(L?L.name:'-')}</b> · ตัวเลข${r35SrcLabel(it)} <span class="e">✎</span></span>`);
+    const w=r35ItemWarn(it,unitBad);
+    if(w){ nWarn++; tr.classList.add('r35w'); nm.insertAdjacentHTML('beforeend',`<span class="r35warn">⚠ ${w}</span>`); }
+  });
+  const cnt=document.getElementById('pqCount');
+  if(cnt)cnt.textContent=`${poItems.length} รายการ BOQ · ${pqCols().length} แผ่น${nWarn?` · ต้องตรวจ ${nWarn} รายการ`:''}`;
+  // คำอธิบายด้านบน
+  const note=document.querySelector('#pqBody > .sc-note');
+  if(note&&/ใช้ปริมาณจาก/.test(note.textContent))note.innerHTML=`ส่วน <b>ก</b> คือตัวเลขรายแผ่นที่อ่านจากแบบ (ใช้อ้างอิง) · ส่วน <b>ข</b> คือรายการ BOQ — ใต้ชื่อแต่ละรายการบอกว่า<b>นับความคืบหน้าจากแท็บไหน</b> และ<b>ตัวเลขแต่ละแผ่นมาจากไหน</b> แตะประโยคนั้นเพื่อแก้ · แถวที่มีป้ายเหลืองคือควรตรวจ · กด <b>เติมจากแบบ</b> เพื่ออ่านตัวเลขจากแบบใหม่`;
+  // ความกว้างคอลัมน์ + ที่จับลาก
+  hc.forEach(th=>{
+    const k=key(th); if(th.classList.contains('r35h'))return;
+    const w=r35ColW[k];
+    if(th.classList.contains('nm')){ if(w)t.style.setProperty('--r35nm',w+'px'); }
+    else if(w){ th.style.minWidth=th.style.width=th.style.maxWidth=w+'px'; }
+    if(!th.querySelector('.r35cg')){ const g=document.createElement('span'); g.className='r35cg'; g.title='ลากเพื่อปรับความกว้าง'; th.appendChild(g); r35ColDrag(g,th,k,t); }
+  });
+}
+function r35Sticky(t){ try{ const n=Math.max(...[...t.rows].map(x=>x.cells.length)); r31PqSticky(t,n,0); }catch(_){} }
+function r35ColDrag(g,th,k,t){
+  g.addEventListener('pointerdown',e=>{
+    e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add('on');
+    const x0=e.clientX, w0=th.getBoundingClientRect().width, isNm=th.classList.contains('nm');
+    const mv=ev=>{ const w=Math.max(isNm?120:50,Math.min(900,Math.round(w0+ev.clientX-x0))); r35ColW[k]=w;
+      if(isNm)t.style.setProperty('--r35nm',w+'px'); else th.style.minWidth=th.style.width=th.style.maxWidth=w+'px'; };
+    const up=()=>{ g.classList.remove('on'); g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); r35Sticky(t); };
+    g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up);
+  });
+}
+// หน้าต่าง: ที่จับมุมขวาล่าง
+(function(){
+  const box=document.querySelector('#pqOverlay .mkpop'); if(!box)return;
+  const g=document.createElement('div'); g.className='r35grip'; g.title='ลากเพื่อปรับขนาดหน้าต่าง'; box.appendChild(g);
+  g.addEventListener('pointerdown',e=>{
+    e.preventDefault(); g.setPointerCapture(e.pointerId);
+    const r=box.getBoundingClientRect(), x0=e.clientX, y0=e.clientY;
+    const mv=ev=>{ // หน้าต่างอยู่กึ่งกลาง → ขยายสองข้าง มุมจึงเลื่อนตามนิ้ว
+      const w=Math.max(480,Math.min(window.innerWidth-12,r.width+2*(ev.clientX-x0)));
+      const h=Math.max(320,Math.min(window.innerHeight-12,r.height+2*(ev.clientY-y0)));
+      r35Size={w,h}; box.classList.add('r35sized'); box.style.width=w+'px'; box.style.height=h+'px'; };
+    const up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up);
+      const t=document.querySelector('#pqBody .pq-t'); if(t)r35Sticky(t); try{ const w=document.querySelector('#pqBody .pq-wrap'); if(w)r31AddHBar(w); }catch(_){} };
+    g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up);
+  });
+})();
+(function(){
+  const base=renderFloorQty;
+  renderFloorQty=function(){
+    try{ r35AutoSrc(); }catch(_){}
+    const r=base.apply(this,arguments);
+    try{ r35Decorate(); }catch(e){ console.warn('r35 pq',e); }
+    return r;
+  };
+})();
+// กล่องแก้ของแต่ละรายการ
+function r35Close(){ const p=document.getElementById('r35Pop'); if(p)p.remove(); document.removeEventListener('pointerdown',r35Out,true); }
+function r35Out(e){ const p=document.getElementById('r35Pop'); if(p&&!p.contains(e.target)&&!e.target.closest('.r35how'))r35Close(); }
+function r35Edit(id,el){
+  r35Close();
+  const it=poItems.find(x=>String(x.id)===String(id)); if(!it)return;
+  const tr=el.closest('tr'); const sL=tr&&tr.querySelector('select.pq-lay'), sS=tr&&tr.querySelector('select.pq-src'); if(!sL||!sS)return;
+  const L=sL.cloneNode(true); L.removeAttribute('onchange'); L.removeAttribute('class'); L.value=sL.value;
+  const kind=pqUnitKind(it.unit);
+  const fromDraw=drawQty.map(d=>`<option value="${d.id}" ${it.src===d.id?'selected':''}>ดึงจากแบบ: ${prEsc(d.name)} (${prEsc(d.unit)})${pqUnitKind(d.unit)!==kind?' — หน่วยไม่ตรง':''}</option>`).join('');
+  const p=document.createElement('div'); p.id='r35Pop';
+  const idx=poItems.indexOf(it)+1;
+  p.innerHTML=`<div class="t">แก้รายการ ${idx}</div><div class="nm">${prEsc(it.name||'')}</div>
+    <label>นับความคืบหน้าจากแท็บ</label><div class="l"></div>
+    <div class="hint">พื้นที่ที่ระบายเสร็จในแท็บนี้ จะนับเป็นยอด "เสร็จแล้ว" ของรายการนี้</div>
+    <label>ตัวเลขแต่ละแผ่นมาจาก</label>
+    <select class="s">${drawQty.length?`<optgroup label="ดึงจากแบบอัตโนมัติ (ตัวเลขสีฟ้า แก้ในช่องไม่ได้)">${fromDraw}</optgroup>`:''}<optgroup label="พิมพ์เอง"><option value="" ${it.src?'':'selected'}>พิมพ์ตัวเลขเองทีละแผ่น</option></optgroup></select>
+    <div class="hint">ตัวเลขรายแผ่นใช้คิดร้อยละรายชั้นในรายงาน — รายการที่ทำแค่บางห้องเลือก "พิมพ์ตัวเลขเองทีละแผ่น"</div>
+    <div class="bt"><button type="button" onclick="r35Close()">ยกเลิก</button><button type="button" class="ok">ใช้</button></div>`;
+  p.querySelector('.l').appendChild(L);
+  document.body.appendChild(p);
+  const r=el.getBoundingClientRect(), H=p.offsetHeight, W=p.offsetWidth;
+  let top=r.bottom+6; if(top+H>window.innerHeight-8)top=Math.max(8,r.top-H-6);
+  p.style.top=top+'px'; p.style.left=Math.max(8,Math.min(window.innerWidth-W-8,r.left))+'px';
+  p.querySelector('.ok').onclick=()=>{
+    const lv=L.value, sv=p.querySelector('.s').value; r35Close();
+    if(lv!==sL.value)pqSetLayer(String(it.id),lv);
+    if(sv!==(it.src||''))pqSetSrc(String(it.id),sv);
+    renderFloorQty(); try{Autosave.mark();}catch(_){}
+  };
+  setTimeout(()=>document.addEventListener('pointerdown',r35Out,true),0);
+}
+// ปิดหน้าต่างปริมาณรายชั้น → ปิดกล่องแก้ด้วย
+(function(){ const b=closeFloorQty; closeFloorQty=function(){ r35Close(); return b.apply(this,arguments); }; })();
 
 </script>
 </body>
