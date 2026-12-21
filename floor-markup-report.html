@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 33</title>
+<title>Floor Markup Report · rev 34</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 33</span>
+    Markup Report <span class="rev-tag">rev 34</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -2929,7 +2929,7 @@ async function scanPlan(rescan){
     const tc=await pg.getTextContent();
     const items=tc.items.filter(i=>i.str&&i.str.trim())
       .map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
-    const lines=pdfTextLines(items);
+    const lines=pdfTextLines(r34Items(tc.items));
     const type=scanPageType(items);
     pages.push({n:p,type,textCount:items.length,pdfW:vp1.width,pdfH:vp1.height,
       rolls:(type==='roll'||type==='both')?scanRolls(items):[],
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 33';
+const APP_REV='rev 34';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -9445,7 +9445,7 @@ pqAutoFill=async function(){
     const per={};
     for(const p of scanResult.pages){
       const page=await pdfDoc.getPage(p.n); const tc=await page.getTextContent();
-      const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
+      const items=r34Items(tc.items);
       const q=r20ParsePage(items); per[p.n]=q;
       const has=q.total>0||p.totals.skirting>0||p.totals.trim>0||q.cap>0||q.fillet>0||pqHasData(p);
       if(!has)continue;
@@ -10305,7 +10305,7 @@ pqAutoFill=(function(prev){ return async function(){
     const acc={}, accC={}, names={}, skip=new Set();
     for(let p=1;p<=pdfDoc.numPages;p++){
       const page=await pdfDoc.getPage(p); const tc=await page.getTextContent();
-      const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
+      const items=r34Items(tc.items);
       const q=r20ParsePage(items); if(!q.nos)continue;
       q.nos.forEach(x=>{ (acc[x.no]=acc[x.no]||{})[p]=R20_R2(((acc[x.no]||{})[p]||0)+x.floor);
         if(x.cove>0)(accC[x.no]=accC[x.no]||{})[p]=R20_R2(((accC[x.no]||{})[p]||0)+x.cove);
@@ -11251,6 +11251,70 @@ body.r27-tab .r33-pick{min-height:44px;font-size:15px}
   btn.onclick=()=>{ document.getElementById('r33Pop')?close():open(); };
   window.r33OpenPagePick=open;
 })();
+
+</script>
+<script>
+// ══════ rev 34: อ่านพื้นที่จากแบบให้ถูก ══════
+// 1 ตัวหนังสือในแบบที่บันทึกเป็นแนวตั้ง (หมุน 90°/270°/180°) → หมุนพิกัดกลับเป็นแนวนอนก่อนเรียงบรรทัด
+// 2 ผลรวมบรรทัดวัสดุไม่ตรงกับกล่องรวม → แจ้งสีแดงพร้อมตัวเลขทั้งสอง ให้คนเลือกเองว่าจะใช้ตัวไหน
+// 3 ชื่อวัสดุต้องมาจากบรรทัดเดียวกับตัวเลข (ผลจากข้อ 1)  4 แผ่นชั้นลอย (MEZZANINE) → ชั้น M
+function r34Items(raw){
+  return (raw||[]).filter(i=>i.str&&i.str.trim()).map(i=>{
+    const t=i.transform, X=t[4], Y=t[5];
+    const k=((Math.round(Math.atan2(t[1],t[0])/(Math.PI/2))%4)+4)%4;   // 0 แนวนอน · 1 หมุน 90° · 2 กลับหัว · 3 หมุน 270°
+    if(!k)return {s:i.str.trim(),x:X,y:Y};
+    const p=k===1?[Y,-X]:k===3?[-Y,X]:[-X,-Y];
+    return {s:i.str.trim(),x:p[0]+k*1e5,y:p[1],rot:k};               // แยกพิกัดแต่ละทิศไม่ให้ปนกัน
+  });
+}
+// ── 4: ชั้นลอย ──
+(function(){
+  const prev=pqDetectFloor;
+  pqDetectFloor=async function(pg){
+    const f=await prev.apply(this,arguments); if(f)return f;
+    try{ const page=await pdfDoc.getPage(pg); const tc=await page.getTextContent();
+      if(tc.items.some(i=>/\bmezzanine\b|ชั้นลอย/i.test(i.str||'')))return 'M'; }catch(_){}
+    return '';
+  };
+})();
+// ── 2: ตัวเลขในแบบไม่ตรงกันเอง → ให้เลือก ──
+let r34Conf=[];
+function r34Pick(i,which){
+  const c=r34Conf[i]; if(!c)return;
+  const v=which==='box'?c.box:c.lines; c.use=which;
+  const cove=c.cove||0, A=dqGet('area'), T=dqGet('total');
+  if(A){ A.pq=A.pq||{}; A.pq[c.pg]=R20_R2(v-cove); }
+  if(T){ T.pq=T.pq||{}; T.pq[c.pg]=R20_R2(v); }
+  try{ pqSyncSrc(); }catch(_){}
+  pqMsg=pqMsg.replace(/<div id="r34conf"[\s\S]*?<\/div><!--r34-->/,r34ConfHTML());
+  renderFloorQty(); try{Autosave.mark();}catch(_){}
+}
+function r34ConfHTML(){
+  if(!r34Conf.length)return '';
+  const f=v=>fmtQ(R20_R2(v));
+  return `<div id="r34conf" style="color:var(--red);margin-top:6px;line-height:1.7"><b>⚠ ตัวเลขในแบบไม่ตรงกันเอง ${r34Conf.length} แผ่น — เลือกว่าจะใช้ตัวเลขไหน (ควรถามคนเขียนแบบด้วย)</b>${r34Conf.map((c,i)=>{
+    const b=(w,v)=>`<button type="button" onclick="r34Pick(${i},'${w}')" style="margin-left:6px;padding:2px 9px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;border:1.5px solid ${c.use===w?'var(--red)':'var(--border2)'};background:${c.use===w?'var(--red)':'var(--bg3)'};color:${c.use===w?'#fff':'var(--text)'}">${c.use===w?'✓ ':''}ใช้ ${f(v)}</button>`;
+    return `<div>• ${prEsc(frFloorLabel(c.pg))} (แผ่นที่ ${c.pg}): บรรทัดวัสดุรวมกันได้ ${f(c.lines)} · กล่องรวมเขียน ${f(c.box)} (ต่างกัน ${f(Math.abs(c.lines-c.box))})${b('lines',c.lines)}${b('box',c.box)}</div>`; }).join('')}</div><!--r34-->`;
+}
+pqAutoFill=(function(prev){ return async function(){
+  await prev.apply(this,arguments);
+  if(!pdfDoc||/^ยกเลิก|ไม่สำเร็จ/.test(pqMsg||''))return;
+  try{
+    r34Conf=[];
+    for(let p=1;p<=pdfDoc.numPages;p++){
+      const page=await pdfDoc.getPage(p); const tc=await page.getTextContent();
+      const q=r20ParsePage(r34Items(tc.items));
+      if(q.nBox&&q.matSum>0&&Math.abs(q.matSum-q.boxTotal)>0.05){
+        const used=dqGet('total')?(dqGet('total').pq||{})[p]:((dqGet('area')||{}).pq||{})[p];
+        const lines=R20_R2(q.matSum), box=R20_R2(q.boxTotal);
+        r34Conf.push({pg:p,lines,box,cove:q.cove||0,use:Math.abs((parseFloat(used)||0)-box)<0.01?'box':(Math.abs((parseFloat(used)||0)-lines)<0.01?'lines':'')});
+      }
+    }
+    // ข้อความเตือนเดิม ("ขัดกันเอง … ใช้ผลรวมบรรทัดวัสดุ") แทนด้วยแบบที่เลือกได้
+    pqMsg=pqMsg.replace(/<div style="color:#e8a33a;margin-top:5px">⚠ ตัวเลขในแบบขัดกันเอง[\s\S]*?<\/div>/,'')+r34ConfHTML();
+  }catch(e){ console.warn('r34 conf',e); }
+  renderFloorQty();
+}; })(pqAutoFill);
 
 </script>
 </body>
