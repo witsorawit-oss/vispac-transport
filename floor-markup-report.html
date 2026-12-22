@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 36</title>
+<title>Floor Markup Report · rev 37</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 36</span>
+    Markup Report <span class="rev-tag">rev 37</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -2434,13 +2434,13 @@ function renderPoItems(){
   html+='<div class="po-it-head"><span>#</span><span>ชื่อรายการ</span><span style="text-align:right">ตามสัญญา</span><span style="text-align:right">ราคา/หน่วย</span><span style="text-align:right">เสร็จแล้ว</span><span></span></div>';
   list.forEach((it,i)=>{
     const d=doneItem(it.id);
-    const pct=parseFloat(it.qty)>0?d/parseFloat(it.qty)*100:null;
+    const ovq=parseFloat(it.qty)>0?d-parseFloat(it.qty):0, pct=parseFloat(it.qty)>0?r37P(d/parseFloat(it.qty)*100):null;
     html+=`<div class="po-it">
       <span class="no">${i+1}</span>
       <input value="${poEsc(it.name||'')}" placeholder="ชื่องาน" onchange="updPoItem(${it.id},'name',this.value)">
       <input type="number" inputmode="decimal" value="${it.qty||''}" placeholder="0" style="text-align:right" onchange="updPoItem(${it.id},'qty',this.value)">
       <input type="number" inputmode="decimal" value="${it.price||''}" placeholder="บาท" title="ราคาต่อหน่วย — ใส่ครบทุกรายการ รายงานจะคิดภาพรวมแบบถ่วงตามมูลค่า" style="text-align:right" onchange="updPoItem(${it.id},'price',this.value)">
-      <span class="done" style="color:${pct!=null&&pct>=100?'var(--green)':'var(--text)'}"><b>${d.toLocaleString()}</b>${pct!=null?fmtPct(pct):'-'}</span>
+      <span class="done" style="color:${pct!=null&&pct>=100?'var(--green)':'var(--text)'}"><b>${d.toLocaleString()}</b>${pct!=null?fmtPct(pct):'-'}${ovq>0.05?`<br><small style="color:var(--accent)">เกิน ${fmtQ(ovq)}</small>`:''}</span>
       <button onclick="delPoItem(${it.id})" title="ลบ">✕</button>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 9px 18px;font-size:11px;color:var(--text2)">
@@ -3970,7 +3970,7 @@ function renderProgress(){
       return `<div class="prog-line">
       <div class="prog-top"><span class="lbl"><span class="dot" style="background:${l.color}"></span>${l.name}</span><span class="val" style="color:${barCol(raw)}">${fmtPct(raw)}</span></div>
       <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${l.color}"></div></div>
-      <div style="font-size:10px;color:var(--text2);margin-top:3px">เสร็จ ${fmtQ(lp.done)} / ${fmtQ(lp.base)} ตร.ม. · ${lp.baseLabel}${lp.wipN?` · กำลังทำ ${fmtQ(lp.wip)} (${lp.wipN} จุด)`:''}</div>
+      <div style="font-size:10px;color:var(--text2);margin-top:3px">เสร็จ ${fmtQ(lp.done)} / ${fmtQ(lp.base)} ตร.ม. · ${lp.baseLabel}${lp.over>0.05?` · เกิน BOQ ${fmtQ(lp.over)}`:''}${lp.wipN?` · กำลังทำ ${fmtQ(lp.wip)} (${lp.wipN} จุด)`:''}</div>
     </div>`;}).join('');
     // cross-check: sheets sum vs PO
     if(usingPo && sSum>0){
@@ -4571,7 +4571,7 @@ function meetProgressData(m){
     if(!inLay.length)return null;
     const d=inLay.filter(done), dp=inLay.filter(donePrev), wp=inLay.filter(wip);
     const lp=layerProg(l.key,cut), lpp=pcut?layerProg(l.key,pcut):{done:0};
-    return {name:l.name,key:l.key,tot:lp.base,baseLabel:lp.baseLabel,acc:lp.done,accPrev:lpp.done,add:lp.done-lpp.done,
+    return {name:l.name,key:l.key,pct:lp.pct,tot:lp.base,baseLabel:lp.baseLabel,acc:lp.done,accPrev:lpp.done,add:lp.done-lpp.done,
             n:d.length,nPrev:dp.length,wip:A(wp),wipN:wp.length};
   }).filter(Boolean);
   const rows=poItems.filter(it=>parseFloat(it.qty)>0).map(it=>{
@@ -4579,12 +4579,12 @@ function meetProgressData(m){
     const acc=accBy(it,done), accPrev=accBy(it,donePrev);
     return {it,name:it.name||'-',unit:(it.unit||'').trim()||'ตร.ม.',boq:boqOf(it.id),
             boqQty,acc,accPrev,add:acc-accPrev,remain:Math.max(0,boqQty-acc),
-            pct:boqQty>0?acc/boqQty*100:null, pctPrev:boqQty>0?accPrev/boqQty*100:null};
+            pct:boqQty>0?r37P(acc/boqQty*100):null, pctPrev:boqQty>0?r37P(accPrev/boqQty*100):null};
   });
   const byUnit={};                              // ยอดรวมแยกหน่วย (ห้ามรวม ตร.ม. กับ ม.)
-  rows.forEach(r=>{const g=(byUnit[r.unit]=byUnit[r.unit]||{unit:r.unit,boqQty:0,acc:0,accPrev:0,add:0});
-    g.boqQty+=r.boqQty; g.acc+=r.acc; g.accPrev+=r.accPrev; g.add+=r.add;});
-  Object.values(byUnit).forEach(g=>{g.pct=g.boqQty>0?g.acc/g.boqQty*100:null;});
+  rows.forEach(r=>{const g=(byUnit[r.unit]=byUnit[r.unit]||{unit:r.unit,boqQty:0,acc:0,accPrev:0,add:0,cap:0});
+    g.boqQty+=r.boqQty; g.cap+=Math.min(r.boqQty,r.acc); g.acc+=r.acc; g.accPrev+=r.accPrev; g.add+=r.add;});
+  Object.values(byUnit).forEach(g=>{g.pct=g.boqQty>0?g.cap/g.boqQty*100:null;});
   const pend=wmk().filter(x=>!done(x));
   return {cut,prev,pcut,rows,layers,units:Object.values(byUnit),
           moved:rows.filter(r=>r.add>0.0001), started:rows.filter(r=>r.acc>0.0001),
@@ -5581,12 +5581,12 @@ function boqStats(b){
   const byUnit={};
   its.forEach(it=>{
     const u=((it.unit||'').trim())||'ตร.ม.';
-    const g=(byUnit[u]=byUnit[u]||{unit:u,po:0,done:0,n:0});
+    const g=(byUnit[u]=byUnit[u]||{unit:u,po:0,done:0,n:0,cap:0});
     g.po+=parseFloat(it.qty)||0;
-    g.done+=doneItem(it.id);
+    const dn=doneItem(it.id), qt=parseFloat(it.qty)||0; g.done+=dn; g.cap+=Math.min(qt,dn);
     g.n++;
   });
-  Object.values(byUnit).forEach(g=>{g.pct=g.po>0?g.done/g.po*100:null;});
+  Object.values(byUnit).forEach(g=>{g.pct=g.po>0?g.cap/g.po*100:null;});
   const units=Object.values(byUnit).sort((x,y)=>y.po-x.po); // หน่วยหลัก = ที่มียอด PO มากสุด
   return {items:its, units, main:units[0]||null};
 }
@@ -6326,7 +6326,7 @@ ${planHist.length?`<div class="meet-log"><b>ประวัติการเป
       const q=parseFloat(it.qty)||0;
       const d=doneItem(it.id);
       const rem=Math.max(0,q-d);
-      const pct=q>0?d/q*100:null;
+      const pct=q>0?r37P(d/q*100):null;
       const bq=boqOf(it.id);
       return `<tr>
         <td>${i+1}</td>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 36';
+const APP_REV='rev 37';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -7073,7 +7073,7 @@ function renderMeetStep3(){
   document.getElementById('meetKpis').innerHTML=`<div class="m-k"><small>งานเสร็จงวดนี้</small><b>${D.prev?'+'+fmtQ(add):'—'}</b><small>ตร.ม.</small></div>
     <div class="m-k"><small>กำลังทำ (ยังไม่ลงวันเสร็จ)</small><b>${fmtQ(wip)}</b><small>ตร.ม. · ${wipN} จุด</small></div>
     <div class="m-k ${au.count?'warn':''}"><small>ข้อมูลไม่ครบ</small><b>${au.count}</b><small>จุด${au.count?' · <a href="#" onclick="event.preventDefault();openAudit()">ดูรายการ</a>':''}</small></div>`;
-  const lt=D.layers.length?`<table class="m-tbl"><tr><th>หมวด</th><th>ครั้งก่อน</th><th>งวดนี้</th><th>สะสม</th><th>ร้อยละ</th></tr>${D.layers.map(l=>{const L=LAYERS.find(x=>x.key===l.key);const pc=l.tot?l.acc/l.tot*100:null;
+  const lt=D.layers.length?`<table class="m-tbl"><tr><th>หมวด</th><th>ครั้งก่อน</th><th>งวดนี้</th><th>สะสม</th><th>ร้อยละ</th></tr>${D.layers.map(l=>{const L=LAYERS.find(x=>x.key===l.key);const pc=l.tot?r37P(l.pct!=null?l.pct:l.acc/l.tot*100):null;
     return `<tr><td><span class="dot" style="background:${L?L.color:'#888'}"></span>หมวดที่ ${layerNo(l.key)} ${mEsc(l.name)}</td><td class="n">${D.prev?fmtQ(l.accPrev):'—'}</td><td class="n">${D.prev?(l.add>0?'+':'')+fmtQ(l.add):'—'}</td><td class="n">${fmtQ(l.acc)}</td><td class="n">${pc==null?'—':fmtPct(pc)}<div class="m-bar"><i style="width:${Math.min(100,pc||0)}%;background:${L?L.color:'#888'}"></i></div></td></tr>`;}).join('')}</table><div class="m-hint">ฐานคิด: ${mEsc(D.layers.map(l=>l.baseLabel).filter((v,i,a)=>a.indexOf(v)===i).join(' / '))} — ตัวเลขชุดเดียวกับแถบข้างและรายงาน</div>`:'<div class="m-empty">ยังไม่มีกรอบงานจริงให้สรุป</div>';
   document.getElementById('meetProgTbl').innerHTML=lt;
 }
@@ -7420,7 +7420,7 @@ async function printReport(mode,only){
     <tr><th>จัดทำโดย</th><td>${esc(P.author)||'-'}</td><th>วันที่ออกรายงาน</th><td>${thDate(todayISO(),true)}</td></tr></table>
     <h2><span class="no">${S()}.</span>สรุป</h2>${r31Summary(LP,el,cut,audience==='internal'?WO:null,D)}
     <div class="note">นับเป็น "เสร็จ" เฉพาะพื้นที่ที่ลงวันเสร็จแล้ว · ฐานคิดคือปริมาณตาม BOQ (ถ้าไม่มี BOQ ใช้พื้นที่ตามสัญญา/ตามแบบ)</div>
-    ${r31DiffSection(S,D)}
+    ${r31DiffSection(S,D)}${r37Note(D,PL.map(l=>l.key),cut)}
     <h2><span class="no">${S()}.</span>ประเด็นสำคัญ</h2><ul class="kp-list">${pts.map(p=>`<li>${p}</li>`).join('')}</ul>
     ${hasMeet&&(mSel.ask||'').trim()?`<h2><span class="no">${S()}.</span>สิ่งที่ต้องการให้ช่วยพิจารณา</h2><ul class="kp-list">${mSel.ask.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
     <h2><span class="no">${S()}.</span>แผนงานช่วงถัดไป${hasMeet&&mSel.planSnapshot?` — ${esc(mSel.planSnapshot.planName||'')}`:''}</h2>${rptPlanTable(nextRows)}
@@ -8963,12 +8963,12 @@ function frSummaryHTML(P,S,E,SD,pg0,tot){
       return `<td class="n tt">${T>0?frF(T):'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
     const body=fl.map(f=>`<tr><td class="l flr">${prEsc(f.label)}${f.pages.length>1?`<small>${f.pages.length} แผ่น</small>`:''}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('');
     const last=fi===fchunks.length-1;
-    const grand=last?`<tr class="grand"><td class="l">รวมทั้งโครงการ</td>${gs.map(g=>cell(SD.total[g.key])).join('')}</tr>`:'';
+    const grand=last?`<tr class="grand"><td class="l">รวมทั้งโครงการ</td>${gs.map(g=>r37GrandCell(SD.total[g.key])).join('')}</tr>`:'';
     const first=ci===0&&fi===0;
     pages.push(`<section class="sheet">${frTop(P,'ใบสรุปความคืบหน้า','สรุปทั้งโครงการ แยกตามชั้นและงาน',S,E)}
-      ${first?`<div class="kps4">${SD.groups.slice(0,4).map(g=>{const t=SD.total[g.key];return frFlow(t.T,t.P,t.C,g.col,g.name,g.unit);}).join('')}</div>`:'<div style="height:5mm"></div>'}
+      ${first?`<div class="kps4">${SD.groups.slice(0,4).map(g=>{const t=SD.total[g.key];return frFlow(t.T,t.P,t.C,g.col,g.name,g.unit,t);}).join('')}</div>`:'<div style="height:5mm"></div>'}
       <div class="sec" style="margin-bottom:2mm">ปริมาณและร้อยละของแต่ละงาน แยกตามชั้น — ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม (ตัวเล็ก = ร้อยละของทั้งหมด)</div>
-      <div class="fitw"><table class="mx">${head1}${head2}${body}${grand}</table>${note}${(ci===chunks.length-1&&last)?(frAccTableHTML([...new Set(SD.groups.map(g=>g.lk))])+issueTbl):''}</div>
+      <div class="fitw"><table class="mx">${head1}${head2}${body}${grand}</table>${ci===chunks.length-1&&last?r37FrNote(SD.groups,SD.total,S,E):''}${note}${(ci===chunks.length-1&&last)?(frAccTableHTML([...new Set(SD.groups.map(g=>g.lk))])+issueTbl):''}</div>
       ${frTblk(P,pg0+pages.length,tot)}</section>`);
   }));
   return pages;
@@ -9103,7 +9103,7 @@ async function printFloorReport(opt,S0,E0,o0){
     const total={};
     groups.forEach(g=>{ const P2=floors.reduce((s,f)=>s+f.cells[g.key].P,0), C2=floors.reduce((s,f)=>s+f.cells[g.key].C,0);
       let T=g.fallback?floors.reduce((s,f)=>s+f.cells[g.key].T,0):g.items.reduce((s,it)=>s+(pqHas(it)?pqSum(it):(parseFloat(it.qty)||0)),0);
-      total[g.key]={T,P:P2,C:C2}; });
+      total[g.key]=r37Total(g,{T,P:P2,C:C2},floors,S,E); });
     const main=groups.find(g=>g.lk==='install'&&g.key.endsWith('|a'))||groups[0];
     const issues=floors.map(f=>{ const its=f.pages.flatMap(pg=>PD[pg].issues.filter(i=>!i.done)); if(!its.length)return null;
       const c=main?f.cells[main.key]:{T:0,P:0,C:0};
@@ -9639,7 +9639,7 @@ try{stickyRender();}catch(_){}
 // ② รายการพื้นหลักของแท็บ: หน่วยพื้นที่ อยู่ในหมวดนี้ ไม่ใช่รายการปูขึ้นผนัง และมีปริมาณในแผ่นนี้
 function r23MainItems(lk,pg){
   const IL=frItemLayerMap();
-  return poItemsForPage(pg).filter(it=>IL.get(String(it.id))===lk&&isAreaUnit(it.unit)&&it.src!=='cove'&&(!pqHas(it)||pqGet(it,pg)>0));
+  return poItemsForPage(pg).filter(it=>IL.get(String(it.id))===lk&&isAreaUnit(it.unit)&&!r37Cove(it)&&(!pqHas(it)||pqGet(it,pg)>0));
 }
 // ③ หน้าต่างกรอกแบบสั้น
 (function(){
@@ -9783,7 +9783,7 @@ renderAudit=function(){
 // ══════ rev 24: รายงานเล่มประจำสัปดาห์ (A4 แนวนอน) · คำ ยกมา / สัปดาห์นี้ / สะสม · ของประกอบไม่แสดงเป็นค่าเริ่มต้น (ติ๊กเลือกได้ตอนพิมพ์) ══════
 // ── ของประกอบ = รายการที่ไม่ได้ระบาย: หน่วยไม่ใช่พื้นที่ หรือเป็นรายการปูขึ้นผนัง และไม่มีพื้นที่ใดผูกอยู่ ──
 function frIsAcc(it){
-  if(!it)return false; if(isAreaUnit(it.unit)&&it.src!=='cove')return false;
+  if(!it)return false; if(isAreaUnit(it.unit)&&!r37Cove(it))return false;
   const id=String(it.id); return !wmk().some(m=>mkItems(m).some(x=>x.id===id));
 }
 function frAccItems(lks,IL){ IL=IL||frItemLayerMap(); return poItems.filter(it=>(!lks||lks.includes(IL.get(String(it.id))))&&frIsAcc(it)&&(pqHas(it)||parseFloat(it.qty)>0)); }
@@ -9936,14 +9936,14 @@ async function printBookReport(opt){
   floors.sort((a,b)=>Math.min(...a.pages)-Math.min(...b.pages));
   floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>PD[pg].layers.find(d=>d.lk===g.lk)).filter(Boolean); f.cells[g.key]=frGroupCell(D,g); }); });
   const total={}; groups.forEach(g=>{ total[g.key]={P:floors.reduce((s,f)=>s+f.cells[g.key].P,0),C:floors.reduce((s,f)=>s+f.cells[g.key].C,0),
-    T:g.fallback?floors.reduce((s,f)=>s+f.cells[g.key].T,0):g.items.reduce((s,it)=>s+(pqHas(it)?pqSum(it):q(it.qty)),0)}; });
+    T:g.fallback?floors.reduce((s,f)=>s+f.cells[g.key].T,0):0}; r37Total(g,total[g.key],floors,S,E); });
   const top=(k,t)=>`<div class="top"><div class="l">${logoData?`<img src="${logoData}" style="height:12mm;width:auto" alt="">`:''}<div><div class="k">${esc(k)}</div><div class="t">${esc(t)}</div><div class="s">${esc(P.name)}</div></div></div>
     <div class="r">ช่วงรายงาน <b>${thDate(S)} – ${thDate(E)}</b><br>ยกมา = สะสมถึง ${thDate(addDays(S,-1))}</div></div>`;
   const wk=frWeekNo(), RT='รายงานความคืบหน้า ประจำสัปดาห์'+(wk?'ที่ '+wk:'');
   const out=[]; const foot=()=>`<div class="bk-foot"><span>${esc(P.name)} · ${esc(RT)} · ${thDate(S)} – ${thDate(E)}</span><span>หน้า {{n}} / {{t}}</span></div>`;
   // ── หน้า 1 สรุป ──
   const actIss=pages.flatMap(pg=>PD[pg].issues.filter(i=>!i.done));
-  const pts=groups.filter(g=>g.key.endsWith('|a')).map(g=>{ const t=total[g.key]; return `<li><b>${esc(g.name)}</b> สัปดาห์นี้ทำเพิ่ม ${frF(t.C)} ตร.ม. สะสม ${frF(t.P+t.C)} จาก ${frF(t.T)} ตร.ม. (${frP(t.P+t.C,t.T)||'0%'}) คงเหลือ ${frF(Math.max(0,t.T-t.P-t.C))} ตร.ม.</li>`; });
+  const pts=groups.filter(g=>g.key.endsWith('|a')).map(g=>{ const t=total[g.key]; return `<li><b>${esc(g.name)}</b> สัปดาห์นี้ทำเพิ่ม ${frF(t.C)} ตร.ม. สะสม ${frF(t.P+t.C)} จาก ${frF(t.T)} ตร.ม. (${frP(r37Cum(t),t.T)||'0%'}) คงเหลือ ${frF(Math.max(0,t.T-r37Cum(t)))} ตร.ม.</li>`; });
   const doneFl=g=>floors.filter(f=>{const c=f.cells[g.key];return c.T>0&&c.P+c.C>=c.T-0.01;}).map(f=>f.label);
   groups.filter(g=>g.key.endsWith('|a')).forEach(g=>{ const d=doneFl(g); if(d.length)pts.push(`<li>${esc(g.name)} เสร็จครบแล้ว: ${d.map(esc).join(', ')}</li>`); });
   if(actIss.length)pts.push(`<li><b style="color:#C0392B">พื้นที่ติดปัญหา</b> ${actIss.length} จุด รวม ${frF(actIss.reduce((s,i)=>s+i.area,0))} ตร.ม. — ${[...new Set(actIss.map(i=>i.m.cause).filter(Boolean))].map(esc).join(' · ')||'ดูรายละเอียดในหน้ารายชั้น'}</li>`);
@@ -9952,7 +9952,7 @@ async function printBookReport(opt){
   if(opt.sum)out.push(`<section class="sheet">${top('สรุปความคืบหน้า',RT)}
     <table class="bk-info"><tr><th>โครงการ</th><td>${esc(P.name)}</td><th>ผู้ว่าจ้าง</th><td>${esc(P.client)||'-'}</td></tr>
     <tr><th>ช่วงรายงาน</th><td>${thDate(S)} – ${thDate(E)}</td><th>จัดทำโดย</th><td>${esc(P.author)||'-'}</td></tr></table>
-    <div class="kps4">${groups.slice(0,3).map(g=>{const t=total[g.key];return frFlow(t.T,t.P,t.C,g.col,g.name,g.unit);}).join('')}</div>
+    <div class="kps4">${groups.slice(0,3).map(g=>{const t=total[g.key];return frFlow(t.T,t.P,t.C,g.col,g.name,g.unit,t);}).join('')}</div>
     <div class="bk-two"><div><div class="bk-h" style="margin-top:0">ประเด็นสำคัญ</div><ul class="bk-ul">${pts.join('')}</ul></div>
     <div><div class="bk-h" style="margin-top:0">แผนงานสัปดาห์หน้า${pd.length?` (${thDate(pd[0])} – ${thDate(pd[pd.length-1])})`:''}</div>
     ${planRows?`<table class="bk-t"><tr><th>ชั้น</th><th>พื้นที่ / ห้อง</th><th>ตร.ม.</th><th>กำหนด</th></tr>${planRows}</table>`:'<div style="color:#6b737c">ยังไม่ได้วาดแผนสัปดาห์หน้า</div>'}</div></div>
@@ -9965,7 +9965,7 @@ async function printBookReport(opt){
       <div class="bk-fill" style="margin-top:4mm"><table class="mx"><tr><th rowspan="2" style="width:7%">ชั้น</th>${gs.map(g=>`<th colspan="5" class="grp"><i style="background:${g.col}"></i>${esc(g.name)} (${esc(g.unit)})</th>`).join('')}</tr>
       <tr>${gs.map(()=>'<th class="sub">ทั้งหมด</th><th class="sub">ยกมา</th><th class="sub">สัปดาห์นี้</th><th class="sub">สะสม</th><th class="sub">คงเหลือ</th>').join('')}</tr>
       ${floors.map(f=>`<tr><td class="l flr">${esc(f.label)}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('')}
-      <tr class="grand"><td class="l">รวม</td>${gs.map(g=>cell(total[g.key])).join('')}</tr></table>
+      <tr class="grand"><td class="l">รวม</td>${gs.map(g=>r37GrandCell(total[g.key])).join('')}</tr></table>${ci+3>=groups.length?r37FrNote(groups,total,S,E):''}
       <div class="note" style="margin-top:2.5mm">ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม · ตัวเล็ก = ร้อยละของทั้งหมด · นับเป็นเสร็จเฉพาะพื้นที่ที่ลงวันเสร็จแล้ว</div>${ci+3>=groups.length?accTbl:''}</div>${foot()}</section>`); }
   // ── หน้าแบบรายชั้น + รูปถ่ายเรียงตามวัน ──
   for(const pg of pages){ if(!opt.pages&&!opt.photos)break; const o=PD[pg], fl=frFloorLabel(pg), zone=getPageName(pg), ttl=fl+((zone&&zone!==fl)?' · '+zone:'');
@@ -10736,7 +10736,7 @@ function r31DiffSection(S,D){
   const esc=prEsc, sg=v=>v==null?'–':(v>0?'+':v<0?'−':'')+fmtQ(Math.abs(v));
   return `<h2><span class="no">${S()}.</span>เทียบปริมาณ ใบสั่งจ้าง กับ แบบ</h2>
   <table class="t r31"><tr><th style="width:5%">ที่</th><th>รายการ</th><th style="width:7%">หน่วย</th><th style="width:11.5%">ตาม<br>ใบสั่งจ้าง</th><th style="width:11.5%">ตามแบบ</th><th style="width:11.5%">ส่วนต่าง<br>(+/−)</th><th style="width:11.5%">ทำไปแล้ว</th><th style="width:9%">ร้อยละของ<br>ใบสั่งจ้าง</th></tr>${
-    R.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="ws">${esc(r.name)}</td><td class="c">${esc(r.unit)}</td><td class="n">${fmtQ(r.q)}</td><td class="n">${r.s?fmtQ(r.s):'ไม่มีในแบบ'}</td><td class="n">${r.s?sg(r.diff):'–'}</td><td class="n">${fmtQ(r.done)}</td><td class="n">${r31Pct(r.q?r.done/r.q*100:0)}</td></tr>`).join('')}</table>
+    R.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="ws">${esc(r.name)}</td><td class="c">${esc(r.unit)}</td><td class="n">${fmtQ(r.q)}</td><td class="n">${r.s?fmtQ(r.s):'ไม่มีในแบบ'}</td><td class="n">${r.s?sg(r.diff):'–'}</td><td class="n">${fmtQ(r.done)}</td><td class="n">${r31Pct(r.q?r37P(r.done/r.q*100):0)}</td></tr>`).join('')}</table>
   <div class="note">ส่วนต่าง = ตามแบบ ลบ ตามใบสั่งจ้าง · เครื่องหมาย + คือแบบมากกว่าใบสั่งจ้าง เครื่องหมาย − คือแบบน้อยกว่า · ตามแบบอ่านจากตารางปริมาณรายชั้น · ทำไปแล้วนับเฉพาะจุดที่ลงวันเสร็จและติ๊กรายการแล้ว</div>`;
 }
 
@@ -11695,6 +11695,81 @@ pqAutoFill=(function(prev){ return async function(){
   }
 }; })(pqAutoFill);
 { const f=applyProjectData; applyProjectData=async function(){ const r=await f.apply(this,arguments); try{ r36Groups(); pqSyncSrc(); }catch(_){} return r; }; }
+
+</script>
+<script>
+// ══════ rev 37: BOQ = 100% ══════
+// 1 ไม่เฉลี่ยตัวเลข — รายชั้นใช้ตัวเลขจริงตามแบบ (เกินก็เกิน ขาดก็ขาด)
+// 2 ยอดรวมของแต่ละรายการนับ BOQ เป็น 100% ทำเกินหยุดที่ 100%  3 ส่วนที่เกินเขียนเป็นหมายเหตุ
+// 4 ระบายงานติดตั้ง: รายการขึ้นผนังไม่โผล่ปนกับรายการพื้น
+function r37P(p){ return p==null?null:Math.min(100,p); }
+function r37Qty(it){ const q=parseFloat(it.qty)||0; return q>0?q:pqSum(it); }
+function r37Cove(it){ return !!it&&(it.src==='cove'||/^(grp:c|nocove:)/.test(it.src||'')||r28Refs(it.name).cove); }
+function r37DoneMap(cut,lk){ const o={}; wmk().forEach(m=>{ if((lk&&m.layer!==lk)||!isDoneMk(m,cut))return; mkItems(m).forEach(x=>{ o[x.id]=(o[x.id]||0)+(parseFloat(x.qty)||0); }); }); return o; }
+function r37Capped(items,lk,cut){ const d=r37DoneMap(cut,lk); return items.reduce((s,it)=>s+Math.min(r37Qty(it),d[String(it.id)]||0),0); }
+layerProg=(function(prev){ return function(lk,cut){
+  const r=prev(lk,cut); if(r.basis!=='boq')return r;
+  const its=layerItems(lk), base=its.reduce((s,i)=>s+r37Qty(i),0), cap=r37Capped(its,lk,cut||todayISO());
+  r.base=base; r.pct=base?cap/base*100:null; r.over=Math.max(0,r.done-cap); return r;
+}; })(layerProg);
+r29BoqLP=function(lk,cut){ const r=Object.assign({},layerProg(lk,cut)); if(r.basis==='boq')r.baseLabel='ปริมาณตามสัญญา'; return r; };
+// ── แถวรวมของรายงานรายสัปดาห์ ──
+function r37Total(g,t,floors,S,E){
+  if(g.fallback||!g.items.length)return t;
+  t.boq=true; t.T=g.items.reduce((s,i)=>s+r37Qty(i),0); t.Tf=floors.reduce((s,f)=>s+f.cells[g.key].T,0);
+  t.cp=r37Capped(g.items,g.lk,addDays(S,-1)); t.cc=r37Capped(g.items,g.lk,E)-t.cp; return t;
+}
+const r37Cum=t=>t.boq?t.cp+t.cc:t.P+t.C;
+function r37GrandCell(t){
+  const T=t.T, cp=t.boq?t.cp:t.P, cc=t.boq?t.cc:t.C, cum=r37Cum(t), full=T>0&&cum>=T-0.01?' full':'';
+  const q=(v,p,c)=>`<td class="n ${c}">${frF(v)}<small>${frP(p,T)}</small></td>`;
+  return `<td class="n tt">${T>0?frF(T):'–'}</td>`+q(t.P,cp,'pv')+q(t.C,cc,'nw')+q(t.P+t.C,cum,'cu'+full)+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>');
+}
+frFlow=(function(prev){ return function(T,P,C,col,label,unit,t){
+  if(!t||!t.boq||Math.abs(r37Cum(t)-P-C)<0.01)return prev(T,P,C,col,label,unit);
+  const p=v=>T>0?(v/T*100).toFixed(1)+'%':'–', cell=(h,pc,q,cls)=>`<td class="${cls||''}"><small>${h}</small><b>${pc}</b><span>${q}</span></td>`;
+  return `<div class="kpb" style="border-top-color:${col}"><div class="kpb-h"><i style="background:${col}"></i>${prEsc(label)}</div>
+    <table><tr>${cell('ยกมา',p(t.cp),frF(P)+' '+unit)}${cell('สัปดาห์นี้',p(t.cc),frF(C)+' '+unit,'g')}${cell('สะสม',p(r37Cum(t)),frF(P+C)+' '+unit,'c')}</tr>
+    <tr class="f"><td colspan="3">ทั้งหมด <b>${frF(T)} ${unit}</b> &nbsp;·&nbsp; คงเหลือ <b>${frF(Math.max(0,T-r37Cum(t)))} ${unit}</b></td></tr></table></div>`;
+}; })(frFlow);
+// ── หมายเหตุส่วนที่เกิน ──
+function r37NoteLines(items,keys,cut,num){
+  const nm=it=>{ const n=num?num(it):0; return (n?`รายการที่ ${n} `:'')+r31Short(it.name); }, u=it=>(it.unit||'').trim()||'ตร.ม.';
+  const done=r37DoneMap(cut), A=[], B=[];
+  items.forEach(it=>{ const q=parseFloat(it.qty)||0; if(!(q>0))return; const s=pqSum(it), d=done[String(it.id)]||0;
+    if(s-q>0.05)A.push(`${nm(it)} ${fmtQ(R20_R2(s-q))} ${u(it)}`); if(d-q>0.05)B.push(`${nm(it)} ${fmtQ(R20_R2(d-q))} ${u(it)}`); });
+  const C=r29Over(keys,cut).map(o=>`${frFloorLabel(o.pg)} ${o.l.name} ${fmtQ(R20_R2(o.d-o.pa))} ตร.ม.`), out=[];
+  if(A.length)out.push(`แบบมากกว่า BOQ: ${A.join(' · ')}`);
+  if(B.length)out.push(`ทำแล้วเกิน BOQ (แสดงเป็นร้อยละ 100): ${B.join(' · ')}`);
+  if(C.length)out.push(`ชั้นที่ทำเกินพื้นที่ตามแบบ: ${C.join(' · ')}`);
+  return out;
+}
+function r37Note(D,keys,cut){ // รายงานประจำเดือน ใต้ตารางเทียบปริมาณ
+  const R=r31DiffRows(D).map(r=>r.it), L=r37NoteLines(R,keys,cut,it=>R.indexOf(it)+1); if(!L.length)return '';
+  return `<div class="note r37n"><b>หมายเหตุ</b> ร้อยละคิดจาก BOQ เป็น 100<br>${L.map(x=>'• '+prEsc(x)).join('<br>')}</div>`;
+}
+function r37FrNote(groups,total,S,E){ // รายงานรายสัปดาห์ ใต้แถวรวม
+  const L=r37NoteLines([...new Set(groups.flatMap(g=>g.items))],[...new Set(groups.map(g=>g.lk))],E);
+  const dif=groups.some(g=>total[g.key].boq&&Math.abs(total[g.key].T-total[g.key].Tf)>0.05);
+  if(!L.length&&!dif)return '';
+  return `<div class="note r37n" style="margin-top:2.5mm"><b>หมายเหตุ</b> ${dif?'แถวรวมใช้ปริมาณตาม BOQ เป็นร้อยละ 100 จึงไม่เท่ากับผลบวกรายชั้น ซึ่งเป็นตัวเลขจริงตามแบบ':'ร้อยละของแถวรวมคิดจาก BOQ เป็น 100'}${L.map(x=>'<br>• '+prEsc(x)).join('')}</div>`;
+}
+// ── หน้าต่างกรอก: ซ่อนรายการขึ้นผนัง (จุดที่ผูกไว้แล้วยังเห็น) ──
+openMkPopup=(function(prev){ return function(id){
+  const r=prev.apply(this,arguments);
+  try{
+    const m=markups.find(x=>x.id===id), box=document.getElementById('mkPopItems'); if(!m||!box||!r19Valid(m.layer)||!r23MainItems(m.layer,m.page).length)return r;
+    const mine=new Set(mkItems(m).map(x=>String(x.id))); let no=0, hid=0;
+    box.querySelectorAll('.po-row').forEach(row=>{
+      if(row.style.display==='none')return; const cb=row.querySelector('input[type=checkbox]'), it=poItems.find(x=>String(x.id)===String(cb.value));
+      if(it&&r37Cove(it)&&!mine.has(String(it.id))){ if(cb.checked){ cb.checked=false; try{mkPopRowToggle(cb);}catch(_){} } row.style.display='none'; hid++; return; }
+      no++; const n=row.querySelector('.po-row-name'); if(n&&n.firstChild&&n.firstChild.nodeType===3)n.firstChild.nodeValue=n.firstChild.nodeValue.replace(/^\d+\.\s*/,no+'. ');
+    });
+    if(hid)mkPopUpdateRemains();
+  }catch(e){ console.warn('r37 popup',e); }
+  return r;
+}; })(openMkPopup);
+try{ renderProgress(); }catch(_){}
 
 </script>
 </body>
