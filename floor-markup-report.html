@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 35</title>
+<title>Floor Markup Report · rev 36</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 35</span>
+    Markup Report <span class="rev-tag">rev 36</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 35';
+const APP_REV='rev 36';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -9463,7 +9463,7 @@ pqAutoFill=async function(){
       want.push({id:'trim',name:'คิ้วขอบ',unit:'ม.',pg,v:p.totals.trim});
       want.push({id:'fillet',name:'เส้นหนุนหลัง (ตัวรองโค้งมุม)',unit:'ม.',pg,v:q.fillet});
       want.push({id:'cap',name:'เส้นปิดหัว',unit:'ม.',pg,v:q.cap});
-      if(q.mats.length>1)q.mats.forEach(x=>want.push({id:'mat:'+(pqNorm(x.code)||pqNorm(x.name)||'x')+(x.butt?'|ชน':''),name:x.name||'วัสดุ (ไม่พบชื่อในแบบ)',unit:'ตร.ม.',pg,v:x.area}));
+      r36Mats(q).forEach(x=>want.push({id:'mat:'+(pqNorm(x.code)||pqNorm(x.name)||'x')+(x.butt?'|ชน':''),name:x.name||'วัสดุ (ไม่พบชื่อในแบบ)',unit:'ตร.ม.',pg,v:x.area}));
     });
     // ช่องที่มีค่าเดิมต่างจากที่อ่านใหม่ → ให้ติ๊กเลือกก่อนแตะข้อมูล
     const diff=want.filter(w=>{ const d=dqGet(w.id); const cur=d?parseFloat(d.pq[w.pg])||0:0; return d&&d.auto&&cur>0&&Math.abs(cur-R20_R2(w.v))>0.005; });
@@ -11523,6 +11523,178 @@ function r35Edit(id,el){
 }
 // ปิดหน้าต่างปริมาณรายชั้น → ปิดกล่องแก้ด้วย
 (function(){ const b=closeFloorQty; closeFloorQty=function(){ r35Close(); return b.apply(this,arguments); }; })();
+
+</script>
+<script>
+// ══════ rev 36: แบบกับ BOQ ══════
+// 1 ยอดรวมรายวัสดุนับทุกแผ่น (แผ่นที่มีวัสดุชนิดเดียวด้วย)  2 จับคู่รายการ BOQ ด้วยรหัสวัสดุ (F4A / F-4E / พ.5)
+// 3 ป้ายเหลืองเมื่อชื่อรายการระบุเลขพื้นหรือรหัส แต่ตัวเลขดึงจากทุกพื้น
+// 4 ที่มาตัวเลขที่เลือกเองไม่ถูกเปลี่ยน · แก้ชื่อรายการแล้วตัวเลขตาม · "คงค่าเดิมไว้" ไม่ปนกับค่าใหม่
+const r36MatId=x=>'mat:'+(pqNorm(x.code)||pqNorm(x.name)||'x')+(x.butt?'|ชน':'');
+function r36Mats(q){ // วัสดุของหนึ่งแผ่น รวมวัสดุเดียวกันที่เขียนหลายบรรทัด
+  const m=new Map(), L=q.mats||[];
+  if(L.length===1&&!L[0].code&&!String(L[0].name||'').trim())return [];
+  L.forEach(x=>{ const id=r36MatId(x), o=m.get(id); if(o)o.area=R20_R2(o.area+x.area); else m.set(id,Object.assign({},x)); });
+  return [...m.values()];
+}
+// ── รหัสวัสดุ: ตัวอักษร 1–3 ตัว + เลข 1–2 หลัก + ตัวอักษรท้าย (ถ้ามี) ──
+const r36Key=s=>String(s||'').toUpperCase().replace(/[\s.\-]+/g,'');
+function r36Label(name){ const m=String(name||'').match(/(?:^|[^A-Za-z0-9ก-๙])([A-Za-zก-ฮ]{1,3}[.\-]?\d{1,2}[A-Za-z]?)\s*\)?\s*(?:\([^)]*\))?\s*-?\s*No\b/i); return m?m[1]:''; }
+function r36LabRows(){ // [{key,text,id,pq}] รหัสที่มีในแบบ พร้อมพื้นที่รายแผ่น
+  const out=[];
+  drawQty.forEach(d=>{ if(!String(d.id).startsWith('mat:'))return;
+    if(d.lab)Object.keys(d.lab).forEach(t=>out.push({key:r36Key(t),text:t,id:d.id,pq:d.lab[t]}));
+    else{ const t=r36Label(d.name); if(t)out.push({key:r36Key(t),text:t,id:d.id,pq:d.pq||{}}); } });
+  return out;
+}
+const r36Hit=(key,ref)=>key===ref||(/\d$/.test(ref)&&key.replace(/[A-Z]$/,'')===ref);   // "F4" = F4A, F4B …
+function r36Codes(name){ // รหัสวัสดุที่ชื่อรายการระบุ → {inc,exc,miss,rows}
+  const rows=r36LabRows(), s=String(name||''), res={inc:[],exc:[],miss:[],rows,prod:[]};
+  if(rows.length){
+    const pre=[...new Set(rows.map(r=>r.key.replace(/\d.*$/,'')))].filter(Boolean).sort((a,b)=>b.length-a.length);
+    const C='(?:'+pre.join('|')+')[\\s.\\-]{0,2}\\d{1,2}[A-Za-z]?(?![A-Za-z0-9])';
+    const LIST=C+'(?:\\s*(?:[,/+&]|และ)\\s*'+C+')*';
+    const pick=t=>{ const a=[]; let m; const re=new RegExp(C,'gi'); while((m=re.exec(t))!==null)a.push(r36Key(m[0])); return a; };
+    let rest=s; rest=rest.replace(new RegExp('(?:ไม่รวม|ยกเว้น|นอกจาก)\\s*(?:รหัส|วัสดุ|พื้น)?\\s*('+LIST+')','gi'),(_,l)=>{ res.exc.push(...pick(l)); return ' '; });
+    let m; const re=new RegExp('(^|[^A-Za-z0-9ก-๙])('+LIST+')','gi'); while((m=re.exec(rest))!==null)res.inc.push(...pick(m[2]));
+    const u=a=>[...new Set(a)]; res.inc=u(res.inc); res.exc=u(res.exc);
+    res.miss=res.inc.concat(res.exc).filter(f=>!rows.some(r=>r36Hit(r.key,f)));
+  }
+  if(!res.inc.length&&!res.exc.length){ // ไม่มีรหัสย่อ → ลองรหัสสินค้าเต็ม เช่น 5A503721, 2316-601
+    const nm=pqNorm(s);
+    drawQty.forEach(d=>{ const m=String(d.id).match(/^mat:([a-z0-9\-]{5,})(\|ชน)?$/); if(m&&/\d{3}/.test(m[1])&&nm.includes(m[1]))res.prod.push(d.id); });
+  }
+  return res;
+}
+const r36ScanDone=()=>{ const a=dqGet('area'); return !!(a&&a.scan36); };
+function r36NumRefs(name){ return r28Refs(String(name||'').replace(/พื้น\s*\d{1,2}(?:\.\d+)?\s*(?:มม|ซม|ชั้น|เมตร|ม\.|mm|cm)/gi,' ')); }
+function r36Want(it){ // แหล่งตัวเลขที่ตรงกับชื่อรายการ — null = ชื่อไม่ได้ระบุเลขพื้น/รหัส
+  if(pqUnitKind(it.unit)!=='a')return null;
+  const n=r36NumRefs(it.name), hasNo=drawQty.some(d=>d.id.startsWith('no:'));
+  if(n.any&&hasNo)return {id:r28GroupId(n),text:r28GroupName(n)};
+  const c=r36Codes(it.name), L=a=>a.map(k=>{ const r=c.rows.find(x=>x.key===k); return r?r.text:k; }).join(', ');
+  if(c.inc.length||c.exc.length){
+    const text=(c.inc.length?L(c.inc):'ทุกวัสดุ')+(c.exc.length?' ไม่รวม '+L(c.exc):'');
+    if(n.cove)return {id:'',text,cove:true};
+    const ok=c.inc.length?c.inc.some(f=>c.rows.some(r=>r36Hit(r.key,f))):c.exc.length>c.miss.length;
+    return {id:ok?'grp:m:'+(c.inc.join(',')||'*')+(c.exc.length?'-'+c.exc.join(','):''):'',text,miss:c.miss,codes:c};
+  }
+  if(c.prod.length===1&&!n.cove)return {id:c.prod[0],text:(dqGet(c.prod[0])||{}).name||''};
+  if(n.any&&!r36ScanDone())return {id:'',text:r28GroupName(n),needFill:true};
+  return null;
+}
+function r36Groups(){ // แถวรวมตามรหัสวัสดุที่รายการ BOQ อ้างถึง
+  const want=new Map();
+  poItems.forEach(it=>{ const w=r36Want(it); if(w&&w.id&&w.id.startsWith('grp:m:'))want.set(w.id,w); });
+  drawQty=drawQty.filter(d=>!(String(d.id).startsWith('grp:m:')&&!want.has(d.id)&&!poItems.some(it=>it.src===d.id)));
+  const base=dqGet('total')||dqGet('area'), cv=dqGet('cove');
+  want.forEach((w,id)=>{
+    let d=dqGet(id); if(!d){ d={id,name:'',unit:'ตร.ม.',pq:{},auto:true,grp:true}; drawQty.push(d); }
+    const c=w.codes, pq={}; const add=(o,s)=>Object.keys(o||{}).forEach(p=>{ pq[p]=(pq[p]||0)+s*(parseFloat(o[p])||0); });
+    const ex=r=>c.exc.some(f=>r36Hit(r.key,f));
+    if(c.inc.length)c.rows.forEach(r=>{ if(c.inc.some(f=>r36Hit(r.key,f))&&!ex(r))add(r.pq,1); });
+    else{ add(base&&base.pq,1); c.rows.forEach(r=>{ if(ex(r))add(r.pq,-1); }); }
+    d.pq={}; Object.keys(pq).forEach(p=>{ const v=R20_R2(pq[p]); if(v>0)d.pq[p]=v; });
+    d.name=(c.inc.length?'พื้นที่ เฉพาะ ':'พื้นที่ ')+w.text+(cv&&Object.keys(d.pq).some(p=>parseFloat((cv.pq||{})[p])>0)?' (รวมขึ้นผนัง)':'');
+  });
+}
+// ── "คงค่าเดิมไว้": แผ่นที่ยังใช้ค่าเดิมไม่มีรายเลขพื้น/รายวัสดุ → ยังไม่ผูกตามเลขพื้น ──
+let r36Run=null;
+const r36Partial=()=>{ if(r36Run&&r36Run.ans==='keep'&&r36Run.block.length)return true; const a=dqGet('area'); return !!(a&&a.keepPg&&a.keepPg.length); };
+r28Relink=function(){ // แตะเฉพาะรายการที่แอปผูกให้ — ที่เลือกเองหรือพิมพ์เองไม่แตะ
+  r28Relinked=[]; if(r36Partial())return;
+  poItems.forEach(it=>{
+    const w=r36Want(it); if(!w||!w.id||it.src===w.id||!dqGet(w.id))return;
+    if(it.srcPick||it.srcManual||(!it.src&&pqHas(it))||!r28AutoId(it.src))return;
+    const was=it.src?dqGet(it.src):null;
+    r28Relinked.push({name:String(it.name||''),from:was?was.name:'ยังไม่ผูก',to:dqGet(w.id).name}); it.src=w.id;
+  });
+};
+pqGuessSrc=(function(prev){ return function(it){
+  const w=r36Want(it);
+  if(w&&!w.needFill&&!w.cove)return (w.id&&dqGet(w.id)&&!r36Partial())?w.id:'';
+  return prev(it);
+}; })(pqGuessSrc);
+pqSetSrc=(function(prev){ return function(id,src){
+  const it=poItems.find(x=>String(x.id)===String(id));
+  if(it){ if(src&&src!==pqGuessSrc(it))it.srcPick=true; else delete it.srcPick; }
+  return prev.apply(this,arguments);
+}; })(pqSetSrc);
+updPoItem=(function(prev){ return function(id,k,v){
+  const r=prev.apply(this,arguments); if(k!=='name'||!drawQty.length)return r;
+  try{
+    const it=poItems.find(x=>x.id===id); r28Groups(); r36Groups();
+    if(it&&it.src&&!it.srcPick&&r28AutoId(it.src)&&!r36Partial()){
+      const w=r36Want(it); let to=it.src;
+      if(w&&!w.needFill&&!w.cove)to=w.id&&dqGet(w.id)?w.id:''; else if(/^grp:/.test(it.src))to=pqGuessSrc(it);
+      if(to!==it.src){ it.src=to; if(!to)it.pq={}; }
+    }
+    r28Groups(); r36Groups(); pqSyncSrc(); Autosave.mark();
+  }catch(e){ console.warn('r36 name',e); }
+  return r;
+}; })(updPoItem);
+// ── ป้ายเหลือง: ที่มาไม่ตรงกับชื่อ ──
+r35ItemWarn=(function(prev){ return function(it,unitBad){
+  if(!unitBad)try{
+    const w=r36Want(it);
+    if(w){
+      // พิมพ์เอง: แผ่นที่ค่าตามชื่อต่างจากค่าทุกพื้น แต่ตัวเลขที่พิมพ์ไว้ดันเท่ากับค่าทุกพื้น
+      const byPage=()=>{ const g=w.id&&dqGet(w.id), a=dqGet('area'); if(!g||!a)return false; const n=(o,p)=>parseFloat((o.pq||{})[p])||0;
+        const L=Object.keys(a.pq||{}).filter(p=>Math.abs(n(a,p)-n(g,p))>0.05&&n(it,p)>0); return L.length>0&&L.every(p=>Math.abs(n(it,p)-n(a,p))<0.02); };
+      const A=dqGet('area'), T=dqGet('total'), s=pqSum(it), same=d=>!!d&&s>0&&Math.abs(dqSum(d)-s)<0.02;
+      const all=['area','total','cove'].includes(it.src)||(!it.src&&(same(A)||same(T)||byPage()));
+      if(w.miss&&w.miss.length)return `ไม่พบรหัส ${prEsc(w.miss.join(', '))} ในแบบ — ตรวจชื่อรายการ หรือพิมพ์ตัวเลขเอง`;
+      if(all&&w.cove&&it.src==='cove')return `ชื่อรายการระบุ ${prEsc(w.text)} แต่ตัวเลขดึงจากส่วนขึ้นผนังของทุกวัสดุ — แบบไม่ได้แยกไว้ ต้องพิมพ์ตัวเลขเอง`;
+      if(all&&it.src==='cove')return `ชื่อรายการระบุ ${prEsc(w.text.replace(/^ปูขึ้นผนัง\s*/,''))} แต่ตัวเลขดึงจากส่วนขึ้นผนังของทุกพื้น — ${w.needFill?'กด "เติมจากแบบ" เพื่ออ่านแยกตามเลขพื้น':'แตะประโยคด้านบนแล้วเลือกให้ตรงชื่อ'}`;
+      if(all&&!w.cove){
+        const how=w.needFill?'กด "เติมจากแบบ" เพื่ออ่านแยกตามเลขพื้น':r36Partial()?'กด "เติมจากแบบ" แล้วเลือก "แทนที่ด้วยค่าที่อ่านใหม่"':'แตะประโยคด้านบนแล้วเลือกให้ตรงชื่อ';
+        return `ชื่อรายการระบุ ${prEsc(w.text.replace(/^พื้นที่พื้น\s*/,''))} แต่${it.src?'ตัวเลขดึงจากพื้นที่ทุกพื้น':'ตัวเลขที่พิมพ์ไว้เท่ากับพื้นที่ทุกพื้น'} — ${how}`;
+      }
+    }
+  }catch(e){ console.warn('r36 warn',e); }
+  return prev(it,unitBad);
+}; })(r35ItemWarn);
+// ── เติมจากแบบ ──
+pqAutoFill=(function(prev){ return async function(){
+  if(!pdfDoc)return prev.apply(this,arguments);
+  const doc=pdfDoc, ask=askChoice, pages=[], gp=doc.getPage;
+  doc.getPage=async function(n){ const pg=await gp.call(doc,n); // อ่านตัวหนังสือแต่ละแผ่นครั้งเดียวต่อรอบ
+    if(!pg._r36){ pg._r36=true; pages.push(pg); const g=pg.getTextContent; let c=null; pg.getTextContent=function(o){ return o?g.call(pg,o):(c=c||g.call(pg)); }; } return pg; };
+  const snap=JSON.parse(JSON.stringify(drawQty)), was=new Map(poItems.map(it=>[String(it.id),!!it.src||pqHas(it)]));
+  const old=id=>snap.find(d=>d.id===id), P={};
+  const btn=document.getElementById('pqFillBtn'); if(btn){ btn.disabled=true; btn.textContent='กำลังอ่านแบบ…'; }
+  try{
+    for(let p=1;p<=doc.numPages;p++)P[p]=r20ParsePage(r34Items((await (await doc.getPage(p)).getTextContent()).items));
+    const a0=old('area'), det=/^(no|nocove|mat):/;
+    const conf=a0&&a0.auto?Object.keys(P).filter(p=>{ const c=parseFloat((a0.pq||{})[p])||0; return c>0&&P[p].total>0&&Math.abs(c-R20_R2(P[p].floor))>0.005; }):[];
+    r36Run={ans:null,conf,block:conf.filter(p=>!snap.some(d=>det.test(d.id)&&parseFloat((d.pq||{})[p])>0))};
+    askChoice=async function(o){ const r=await ask.apply(this,arguments); if(o&&/^ตัวเลขจากแบบต่าง/.test(o.title||''))r36Run.ans=r; return r; };
+    await prev.apply(this,arguments);
+    if(/^ยกเลิก|ไม่สำเร็จ/.test(pqMsg||''))return;
+    const keep=r36Run.ans==='keep'&&conf.length>0;
+    if(keep)drawQty.forEach(d=>{ if(d.grp)return; const o=old(d.id); conf.forEach(p=>{ const v=o&&(o.pq||{})[p]; if(parseFloat(v)>0)d.pq[p]=v; else delete d.pq[p]; }); });
+    // รหัสวัสดุของแต่ละแผ่น
+    drawQty.forEach(d=>{ if(!String(d.id).startsWith('mat:')||!d.auto)return; const o=old(d.id), lab={}; if(keep&&o&&o.lab)Object.keys(o.lab).forEach(t=>conf.forEach(p=>{ if(o.lab[t][p])(lab[t]=lab[t]||{})[p]=o.lab[t][p]; })); d.lab=lab; });
+    Object.keys(P).forEach(p=>{ if(keep&&conf.includes(p))return; (P[p].mats||[]).forEach(x=>{ const t=r36Label(x.name), d=dqGet(r36MatId(x)); if(!t||!d||!d.auto)return; const L=d.lab[t]=d.lab[t]||{}; L[p]=R20_R2((L[p]||0)+x.area); }); });
+    drawQty.forEach(d=>{ if(d.lab&&!Object.keys(d.lab).length)delete d.lab; });
+    const A=dqGet('area'); if(A){ A.scan36=true; if(keep&&r36Run.block.length)A.keepPg=r36Run.block.map(Number); else delete A.keepPg; }
+    r28Groups(); r36Groups(); const first=r28Relinked.slice(); r28Relink();
+    // เพิ่งผูกให้ในรอบนี้ แต่รหัสในชื่อไม่มีในแบบ → ไม่ใส่พื้นที่ทั้งโครงการแทน
+    poItems.forEach(it=>{ if(was.get(String(it.id))||it.srcPick||!it.src)return; const w=r36Want(it); if(w&&!w.id&&!w.cove&&!w.needFill){ it.src=''; it.pq={}; } });
+    pqSyncSrc();
+    const base=['area','cove','total','skirt','trim','fillet','cap'], rank=d=>{ const i=base.indexOf(d.id); return i>=0?i:/^no:/.test(d.id)?20:/^nocove:/.test(d.id)?30:/^grp:/.test(d.id)?40:50; };
+    drawQty.sort((x,y)=>rank(x)-rank(y));
+    const more=r28Relinked.filter(x=>!first.some(f=>f.name===x.name&&f.to===x.to));
+    if(more.length)pqMsg+=`<div style="margin-top:5px">ผูกรายการตามรหัสวัสดุในชื่อรายการ ${more.length} รายการ:<br>${more.map(x=>'• '+prEsc(x.name.slice(0,70))+' → '+prEsc(x.to)).join('<br>')}</div>`;
+    if(keep)pqMsg+=`<div style="margin-top:5px">คงค่าเดิมไว้ ${conf.length} แผ่น (${conf.map(p=>prEsc(frFloorLabel(+p))).join(', ')}) — ไม่ได้เอาค่าที่อ่านใหม่มาปน${r36Run.block.length?' จึงยังไม่ผูกรายการตามเลขพื้นหรือรหัสให้':''}</div>`;
+  }catch(e){ console.warn('r36 fill',e); pqMsg='อ่านแบบไม่สำเร็จ — ลองกดอีกครั้ง'; }
+  finally{
+    askChoice=ask; delete doc.getPage; pages.forEach(pg=>{ delete pg.getTextContent; delete pg._r36; }); r36Run=null;
+    if(btn){ btn.disabled=false; btn.textContent='🔍 เติมจากแบบ'; }
+    renderFloorQty(); try{Autosave.mark();}catch(_){}
+  }
+}; })(pqAutoFill);
+{ const f=applyProjectData; applyProjectData=async function(){ const r=await f.apply(this,arguments); try{ r36Groups(); pqSyncSrc(); }catch(_){} return r; }; }
 
 </script>
 </body>
