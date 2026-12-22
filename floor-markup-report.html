@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 38</title>
+<title>Floor Markup Report · rev 39</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 38</span>
+    Markup Report <span class="rev-tag">rev 39</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6581,7 +6581,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 38';
+const APP_REV='rev 39';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -8375,6 +8375,9 @@ window.addEventListener('resize',()=>{try{closeMenus();}catch(e){}});
     <div class="mkpop-body" id="pqBody"></div>
     <div class="mkpop-btns">
       <button style="flex:1;background:var(--bg3);color:var(--text)" id="pqFillBtn" onclick="pqAutoFill()">🔍 เติมจากแบบ</button>
+      <button style="flex:1;background:var(--bg3);color:var(--text)" id="x39Out" onclick="x39Export()">⬇ ส่งออก Excel</button>
+      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="document.getElementById('x39In').click()">⬆ นำเข้า Excel</button>
+      <input type="file" id="x39In" accept=".xlsx" style="display:none" onchange="x39Import(this)">
       <button class="mkpop-save" style="flex:1" onclick="closeFloorQty()">✓ เสร็จ</button>
     </div>
   </div>
@@ -9460,7 +9463,7 @@ pqAutoFill=async function(){
       want.push({id:'area',name:coveMode?'พื้นที่พื้น (ไม่รวมขึ้นผนัง)':'พื้นที่ปูพื้น',unit:'ตร.ม.',pg,v:q.total>0?q.floor:tot});
       if(coveMode){ want.push({id:'cove',name:'ปูขึ้นผนัง',unit:'ตร.ม.',pg,v:q.cove}); want.push({id:'total',name:'พื้นรวมขึ้นผนัง (ใช้สั่งวัสดุ)',unit:'ตร.ม.',pg,v:tot}); }
       want.push({id:'skirt',name:'บัวเชิงผนัง',unit:'ม.',pg,v:p.totals.skirting});
-      want.push({id:'trim',name:'คิ้วขอบ',unit:'ม.',pg,v:p.totals.trim});
+      want.push({id:'trim',name:'เส้นกันสะดุด (คิ้วขอบ)',unit:'ม.',pg,v:p.totals.trim});
       want.push({id:'fillet',name:'เส้นหนุนหลัง (ตัวรองโค้งมุม)',unit:'ม.',pg,v:q.fillet});
       want.push({id:'cap',name:'เส้นปิดหัว',unit:'ม.',pg,v:q.cap});
       r36Mats(q).forEach(x=>want.push({id:'mat:'+(pqNorm(x.code)||pqNorm(x.name)||'x')+(x.butt?'|ชน':''),name:x.name||'วัสดุ (ไม่พบชื่อในแบบ)',unit:'ตร.ม.',pg,v:x.area}));
@@ -9959,14 +9962,17 @@ async function printBookReport(opt){
     <div class="bk-sign"><div>ผู้จัดทำรายงาน</div><div>ผู้ควบคุมงาน</div><div>ผู้แทนผู้ว่าจ้าง</div></div>${foot()}</section>`);
   // ── หน้า 2 ตารางรายชั้น ──
   const accTbl=frAccTableHTML(lks);
-  if(opt.sum)for(let ci=0;ci<groups.length;ci+=3){ const gs=groups.slice(ci,ci+3);
+  // หน้าละไม่เกิน 12 ชั้น หน้าสุดท้ายเผื่อที่ให้หมายเหตุและตารางของประกอบ
+  const nt=r37FrNote(groups,total,S,E), nAcc=accTbl?accTbl.split('<tr>').length-2:0, room=nAcc?Math.max(4,9-Math.ceil(nAcc*0.7)):nt?10:12, FL=[];
+  let fr=floors; while(fr.length>room){ const k=Math.min(12,Math.max(fr.length-room,Math.ceil(fr.length/2))); FL.push(fr.slice(0,k)); fr=fr.slice(k); } FL.push(fr);
+  if(opt.sum)for(let ci=0;ci<groups.length;ci+=3)for(const fls of FL){ const gs=groups.slice(ci,ci+3), end=fls===fr, last=end&&ci+3>=groups.length;
     const cell=c=>{ const T=c.T,cum=c.P+c.C,full=T>0&&cum>=T-0.01?' full':''; return `<td class="n tt">${T>0?frF(T):'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
     out.push(`<section class="sheet">${top(RT,'ความคืบหน้าแยกตามชั้นและงาน')}
       <div class="bk-fill" style="margin-top:4mm"><table class="mx"><tr><th rowspan="2" style="width:7%">ชั้น</th>${gs.map(g=>`<th colspan="5" class="grp"><i style="background:${g.col}"></i>${esc(g.name)} (${esc(g.unit)})</th>`).join('')}</tr>
       <tr>${gs.map(()=>'<th class="sub">ทั้งหมด</th><th class="sub">ยกมา</th><th class="sub">สัปดาห์นี้</th><th class="sub">สะสม</th><th class="sub">คงเหลือ</th>').join('')}</tr>
-      ${floors.map(f=>`<tr><td class="l flr">${esc(f.label)}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('')}
-      <tr class="grand"><td class="l">รวม</td>${gs.map(g=>r37GrandCell(total[g.key])).join('')}</tr></table>${ci+3>=groups.length?r37FrNote(groups,total,S,E):''}
-      <div class="note" style="margin-top:2.5mm">ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม · ตัวเล็ก = ร้อยละของทั้งหมด · นับเป็นเสร็จเฉพาะพื้นที่ที่ลงวันเสร็จแล้ว</div>${ci+3>=groups.length?accTbl:''}</div>${foot()}</section>`); }
+      ${fls.map(f=>`<tr><td class="l flr">${esc(f.label)}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('')}
+      ${end?`<tr class="grand"><td class="l">รวม</td>${gs.map(g=>r37GrandCell(total[g.key])).join('')}</tr>`:''}</table>${last?nt:''}
+      <div class="note" style="margin-top:2.5mm">ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม · ตัวเล็ก = ร้อยละของทั้งหมด · นับเป็นเสร็จเฉพาะพื้นที่ที่ลงวันเสร็จแล้ว</div>${last?accTbl:''}</div>${foot()}</section>`); }
   // ── หน้าแบบรายชั้น + รูปถ่ายเรียงตามวัน ──
   for(const pg of pages){ if(!opt.pages&&!opt.photos)break; const o=PD[pg], fl=frFloorLabel(pg), zone=getPageName(pg), ttl=fl+((zone&&zone!==fl)?' · '+zone:'');
     let img=''; if(pdfDoc){ try{ img=await frSheetImage(pg,o); }catch(e){ console.warn(e); } }
@@ -11914,6 +11920,225 @@ function r38CoveNote(sheets,PL){
   const a=[]; PL.forEach(l=>sheets.forEach(pg=>{ const f=r29SheetArea(pg), x=r38LayerArea(pg,l.key); if(x-f>0.05)a.push(`${getPageLabel(pg)} ${l.name} ${fmtQ(x)} ตร.ม.`); }));
   return a.length?` · แผ่นที่รายการ BOQ รวมขึ้นผนังไว้แล้ว คิดร้อยละจากพื้นที่รวมขึ้นผนัง: ${a.map(prEsc).join(', ')}`:'';
 }
+
+</script>
+<script>
+// ══════ rev 39 ══════
+// 1 ส่งออกปริมาณตามแบบเป็น Excel: หนึ่งแถว = หนึ่งสีในหนึ่งแผ่น  2 นำเข้ากลับ: โชว์ช่องที่เปลี่ยนให้ยืนยันก่อน
+let xlRows=null;   // แถวที่นำเข้าจาก Excel ล่าสุด {at,rows} — null = ใช้ตัวเลขที่อ่านจากแบบ
+const X39_NUM=['floor','len','h','cove','fillet','cap','trim','skirt'];
+const X39_COL=[['ลำดับ',7],['ชั้น',6],['แผ่นที่',7,'pg'],['รุ่น',20,'brand'],['รหัส',20,'code'],['ชื่อสี',20,'name'],['พื้น\n(ตร.ม.)',11,'floor'],['ขึ้นผนัง\nยาว (ม.)',10,'len'],['ขึ้นผนัง\nสูง (ซม.)',10,'h'],['ขึ้นผนัง\nพื้นที่ (ตร.ม.)',13,'cove'],['รวม\n(ตร.ม.)',11],['เส้นหนุนหลัง\n(ม.)',13,'fillet'],['เส้นปิดหัว\n(ม.)',12,'cap'],['เส้นกันสะดุด\n(ม.)',13,'trim'],['บัวเชิงผนัง\n(ม.)',12,'skirt'],['หมายเหตุ',46]];
+const x39N=v=>{ const n=parseFloat(v); return isFinite(n)?R20_R2(n):0; };
+const x39No=r=>(String(r.code).match(/^พื้น\s*(\d{1,2}[A-Za-z]?)(?=\s|$)/)||[])[1]||'';
+function x39Mat(r){ // รหัสในช่อง "รหัส" → รหัสย่อ + รหัสสินค้า: "F4A · 5A503721"
+  if(x39No(r)||(!r.code&&!r.name))return null; const a=String(r.code).split('·').map(s=>s.trim()).filter(Boolean);
+  const code=a.length>1||/[\dA-Z-]{4,}/i.test(a[0]||'')?a[a.length-1]:'', lab=a.length>1?a[0]:(code?'':a[0]||'');
+  return {lab,id:r36MatId({code,name:r.name,butt:/ปูชน|ชนผนัง/.test(r.name)}),full:(lab?lab+' ':'')+(code?'No.'+code+' ':'')+(r.name?(code?'#':'')+r.name:'')};
+}
+// ── อ่านแบบ: แยกรายสี ผูกกล่องสรุป (ยาว สูง เส้นต่าง ๆ) กับสีของกล่องนั้น ──
+function x39Page(items,p,q){
+  const rows=[], H=r38Heads(items), mk=(o)=>Object.assign({pg:p,brand:'',code:'',name:'',floor:0,len:0,h:0,cove:0,fillet:0,cap:0,trim:0,skirt:0,note:''},o);
+  if(q.nos)q.nos.forEach(x=>{ const m=String(x.name).match(/^([A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)\s*(.*)$/i); rows.push(mk({code:'พื้น '+x.no+(m?' · '+m[1]:''),name:m?m[2]:x.name,floor:x.total,_k:[]})); });
+  else q.mats.forEach(x=>{ const lab=r36Label(x.name), c=pqNorm(x.code), it=c&&items.find(i=>/No\b/i.test(i.s)&&pqNorm(i.s).includes(c)&&H.some(o=>o.y>i.y+1&&o.y-i.y<160&&Math.abs(o.x-i.x)<30));
+    const d=dqGet(r36MatId(x)), hd=it&&H.filter(o=>o.y>it.y+1&&o.y-it.y<160&&Math.abs(o.x-it.x)<30).sort((a,b)=>a.y-b.y)[0];
+    const nm=x.code?x.name.slice(x.name.toUpperCase().indexOf(x.code)+x.code.length).replace(/^[\s#]+/,'').trim():x.name;
+    rows.push(mk({brand:(d&&d.brand)||(hd?hd.nm:''),code:[lab,x.code].filter(Boolean).join(' · '),name:nm+(x.butt&&!/ปูชน|ชนผนัง/.test(nm)?' (ปูชนผนัง)':''),floor:x.area,_k:[c,r36Key(lab)].filter(Boolean)})); });
+  const B=[], ex=[], N='\\s*[:=]?\\s*([\\d,]+\\.?\\d*)\\s*';
+  const RE={total:new RegExp('total\\s*area'+N,'i'),cove:new RegExp('cove\\s*area'+N,'i'),fillet:new RegExp('cove\\s*fillet'+N+'m','i'),cap:new RegExp('wall\\s*capping\\s*strip'+N+'m','i'),trim:new RegExp('edge\\s*trim'+N+'m','i'),skirt:new RegExp('edge\\s*skirting'+N+'m','i'),h:/cove\s*([\d.]+)\s*c\.?\s?m/i};
+  items.forEach(i=>Object.keys(RE).forEach(k=>{ const m=i.s.match(RE[k]); if(!m)return; const v=R20_NUM(m[1]); if(k==='total')B.push({x:i.x,y:i.y,v}); else if(v>0)ex.push({k,v,x:i.x,y:i.y}); }));
+  ex.forEach(e=>{ const b=B.filter(b=>Math.hypot(b.x-e.x,b.y-e.y)<200).sort((a,c)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(c.x-e.x,c.y-e.y))[0]; e.b=b; if(b)b[e.k]=(e.k==='h'?0:b[e.k]||0)+e.v; });
+  const used=new Set(); B.forEach(b=>{
+    const hd=items.filter(i=>Math.abs(i.x-b.x)<70&&i.y>b.y+5&&i.y-b.y<70&&!/area/i.test(i.s)).map(i=>i.s), hit=rows.filter(r=>!used.has(r)&&r._k.some(k=>hd.some(s=>pqNorm(s).includes(k)||s.split(/[\s/,()]+/).some(t=>t&&r36Key(t)===k))));
+    b.r=hit.length?hit:rows.filter(r=>!used.has(r)&&Math.abs(r.floor-b.v)<0.01).slice(0,1); b.r.forEach(r=>used.add(r)); });
+  const rest={}; ['cove','fillet','cap','trim','skirt'].forEach(k=>rest[k]=0);
+  ex.filter(e=>e.k!=='h'&&!(e.b&&e.b.r.length)).forEach(e=>rest[e.k]+=e.v);
+  B.forEach(b=>{ const r=b.r[0]; if(!r)return; const sum=b.r.reduce((s,x)=>s+x.floor,0);
+    ['fillet','cap','trim','skirt'].forEach(k=>r[k]=R20_R2(b[k]||0)); r.cove=R20_R2(b.cove||0); r.floor=R20_R2(r.floor-r.cove);
+    if(r.cove&&b.h&&Math.abs(r.fillet*b.h/100-r.cove)<0.02){ r.len=r.fillet; r.h=b.h; }
+    if(b.r.length>1&&(r.cove||r.fillet||r.cap||r.trim||r.skirt))r.note='ความยาวเส้นเป็นยอดรวมของ '+b.r.map(x=>x.code.split(' · ')[0]).join(', ');
+    if(Math.abs(sum-b.v)>0.005)r.note=[r.note,`ในแบบเขียนไม่ตรงกัน: กล่องสรุป ${fmtQ(b.v)} บรรทัดวัสดุ ${fmtQ(R20_R2(sum))}`].filter(Boolean).join(' · '); });
+  if(!rows.length&&q.total>0)rows.push(mk({floor:R20_R2(q.total),note:'แบบไม่ได้บอกรหัสสี'}));
+  if(rows.length&&rest.cove){ rows[0].cove=R20_R2(rows[0].cove+rest.cove); rows[0].floor=R20_R2(rows[0].floor-rest.cove); rows[0].len=rows[0].h=0; }
+  if(['fillet','cap','trim','skirt'].some(k=>rest[k]>0))rows.push(mk({fillet:rest.fillet,cap:rest.cap,trim:rest.trim,skirt:rest.skirt,note:'ไม่รู้ว่าเป็นของสีไหน'}));
+  rows.forEach(r=>delete r._k); return rows;
+}
+const X39_BASE=['area','cove','total','skirt','trim','fillet','cap'];
+function x39Calc(rows){ // แถว → ตัวเลขรายแผ่นของแต่ละแหล่งในแอป
+  const o={}, lab={}, add=(id,p,v)=>{ if(!v)return; const t=o[id]=o[id]||{}; t[p]=R20_R2((t[p]||0)+v); };
+  rows.forEach(r=>{ const p=r.pg, T=R20_R2(r.floor+r.cove); add('area',p,r.floor); add('cove',p,r.cove); add('total',p,T); ['skirt','trim','fillet','cap'].forEach(k=>add(k,p,r[k]));
+    const no=x39No(r), m=x39Mat(r); if(no){ add('no:'+no,p,r.floor); add('nocove:'+no,p,r.cove); }
+    if(m){ add(m.id,p,T); if(m.lab){ const l=lab[m.id]=lab[m.id]||{}, t=l[m.lab]=l[m.lab]||{}; t[p]=R20_R2((t[p]||0)+T); } } });
+  return {o,lab};
+}
+async function x39Rows(){ // แถวปัจจุบัน = ที่นำเข้าไว้ หรืออ่านจากแบบ แล้วปรับให้ยอดเท่ากับในแอป
+  let rows=[]; const n=frSheetCount(), blank=p=>({pg:p,brand:'',code:'',name:'',floor:0,len:0,h:0,cove:0,fillet:0,cap:0,trim:0,skirt:0,note:''});
+  if(xlRows)rows=JSON.parse(JSON.stringify(xlRows.rows));
+  else if(pdfDoc){
+    const T={}; for(let p=1;p<=n;p++){ const it=r34Items((await (await pdfDoc.getPage(p)).getTextContent()).items); T[p]=it.map(i=>pqNorm(i.s)).join(' '); rows.push(...x39Page(it,p,r20ParsePage(it))); }
+    const nm={}; rows.forEach(r=>{ const k=x39No(r); if(k&&r.name&&!nm[k])nm[k]=r; }); rows.forEach(r=>{ const k=x39No(r); if(k&&!r.name&&nm[k]){ r.name=nm[k].name; r.code=nm[k].code; } });
+    const codes=[...new Set(rows.map(r=>pqNorm(String(r.code).split('·').pop())).filter(c=>c.length>3))];
+    for(let p=1;p<=n;p++)if(!rows.some(r=>r.pg===p)&&!codes.some(c=>T[p].includes(c)))rows.push(blank(p));   // แผ่นที่อ่านไม่ได้ → แถวว่างไว้กรอก (ข้ามแผ่นตัดม้วน)
+  }else for(let p=1;p<=n;p++)rows.push(blank(p));
+  if(dqGet('area')){ const c=x39Calc(rows).o, g=(o,id,p)=>x39N(((o[id]&&(o[id].pq||o[id]))||{})[p]), D={}; X39_BASE.forEach(id=>D[id]=dqGet(id));
+    for(let p=1;p<=n;p++){ const r=blank(p); let any=false; [['floor','area'],['cove','cove'],['fillet','fillet'],['cap','cap'],['trim','trim'],['skirt','skirt']].forEach(([k,id])=>{ const v=R20_R2(g(D,id,p)-g(c,id,p)); if(Math.abs(v)>0.005){ r[k]=v; any=true; } });
+      if(!any)continue; r.note='ส่วนที่แก้ตัวเลขเองในแอป'; const b=rows.findIndex(x=>x.pg===p&&!x.code&&!x.name&&!X39_NUM.some(k=>x[k])); if(b>=0)rows.splice(b,1); rows.push(r); } }
+  rows.sort((a,b)=>a.pg-b.pg); rows.forEach(r=>r.fl=String(pageFloors[r.pg]||'')); if(pdfDoc)for(const r of rows)if(!r.fl)r.fl=await pqDetectFloor(r.pg);
+  return rows;
+}
+// ── เขียนไฟล์ .xlsx ──
+const x39Esc=s=>String(s==null?'':s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const x39L=c=>c>26?String.fromCharCode(64+Math.floor((c-1)/26),65+(c-1)%26):String.fromCharCode(64+c);
+function x39Zip(files){
+  const T=x39Zip.t||(x39Zip.t=Array.from({length:256},(_,n)=>{ for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1; return n>>>0; }));
+  const te=new TextEncoder(), out=[], dir=[]; let pos=0;
+  const rec=(sig,f,extra)=>{ const b=new DataView(new ArrayBuffer(f.length*2)); f.forEach((v,i)=>b.setUint16(i*2,v&0xffff,true)); const s=new Uint8Array(4); new DataView(s.buffer).setUint32(0,sig,true); return [s,new Uint8Array(b.buffer),...extra]; };
+  Object.keys(files).forEach(n=>{ const nb=te.encode(n), d=te.encode(files[n]); let c=~0; for(let i=0;i<d.length;i++)c=T[(c^d[i])&255]^(c>>>8); c=~c>>>0; const L=d.length;
+    const com=[20,0x800,0,0,0x21,c,c>>>16,L,L>>>16,L,L>>>16,nb.length,0];
+    const a=rec(0x04034b50,com,[nb,d]); dir.push(rec(0x02014b50,[20,...com,0,0,0,0,0,pos,pos>>>16],[nb])); a.forEach(x=>{ out.push(x); pos+=x.length; }); });
+  let dl=0; const start=pos; dir.forEach(a=>a.forEach(x=>{ out.push(x); dl+=x.length; })); const k=dir.length;
+  rec(0x06054b50,[0,0,k,k,dl,dl>>>16,start,start>>>16,0],[]).forEach(x=>out.push(x));
+  return new Blob(out,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function x39Book(sheets){ // sheets: [{name,widths,freeze,filter,titleRow,rows:[{h,c:{คอลัมน์:{v|f,s}}}]}]
+  const FT=['','<b/>','<b/>','<color rgb="FF595959"/>','<color rgb="FF0000FF"/>','<color rgb="FF008000"/>'].map((x,i)=>`<font>${x.startsWith('<b')?x:''}<sz val="${i===2?13:10}"/>${x.startsWith('<c')?x:''}<name val="Tahoma"/></font>`);
+  const e=(t,s,c)=>`<${t} style="${s}"><color rgb="FF${c}"/></${t}>`, bd=top=>`<border>${e('left','thin','BFBFBF')}${e('right','thin','BFBFBF')}${top?e('top','medium','7F7F7F'):e('top','thin','BFBFBF')}${e('bottom','thin','BFBFBF')}<diagonal/></border>`;
+  const NF=['','#,##0.00','#,##0','+#,##0.00;-#,##0.00;0.00','#,##0.##'], xf=[], key={}, st=s=>{ const k=[s.f||0,s.g||0,s.b||0,s.n||0,s.a||''].join('|'); if(!(k in key)){ key[k]=xf.length; xf.push(`<xf numFmtId="${s.n?163+s.n:0}" fontId="${s.f||0}" fillId="${s.g?2:0}" borderId="${s.b||0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${s.a?` horizontal="${s.a}"`:''}${s.g?' wrapText="1"':''}/></xf>`); } return key[k]; }; st({});
+  const files={}, W='http://schemas.openxmlformats.org/', X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  sheets.forEach((sh,i)=>{
+    const body=sh.rows.map((r,j)=>!r?'':`<row r="${j+1}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${Object.keys(r.c).map(Number).sort((a,b)=>a-b).map(c=>{ const q=r.c[c], a=`r="${x39L(c)}${j+1}" s="${st(q.s||{})}"`, v=q.v;
+      if(q.f)return `<c ${a}${typeof v==='string'?' t="str"':''}><f>${x39Esc(q.f)}</f><v>${x39Esc(v)}</v></c>`; if(v===''||v==null)return `<c ${a}/>`; return typeof v==='number'?`<c ${a}><v>${v}</v></c>`:`<c ${a} t="inlineStr"><is><t xml:space="preserve">${x39Esc(v)}</t></is></c>`; }).join('')}</row>`).join('');
+    files[`xl/worksheets/sheet${i+1}.xml`]=X+`<worksheet xmlns="${W}spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${i?'':' tabSelected="1"'}>${sh.freeze?`<pane xSplit="${sh.freeze[0]}" ySplit="${sh.freeze[1]}" topLeftCell="${x39L(sh.freeze[0]+1)}${sh.freeze[1]+1}" activePane="bottomRight" state="frozen"/>`:''}</sheetView></sheetViews><cols>${sh.widths.map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`; });
+  const q=s=>`'${s.name}'!`;
+  files['xl/styles.xml']=X+`<styleSheet xmlns="${W}spreadsheetml/2006/main"><numFmts count="${NF.length-1}">${NF.slice(1).map((n,i)=>`<numFmt numFmtId="${164+i}" formatCode="${x39Esc(n)}"/>`).join('')}</numFmts><fonts count="${FT.length}">${FT.join('')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7E6E6"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${bd()}${bd(1)}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xf.length}">${xf.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const R=W+'officeDocument/2006/relationships', P=W+'package/2006/';
+  files['xl/workbook.xml']=X+`<workbook xmlns="${W}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${x39Esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${q(s)}${s.filter.replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${i}">${q(s)}$${s.titleRow}:$${s.titleRow}</definedName>`:'').join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+  files['xl/_rels/workbook.xml.rels']=X+`<Relationships xmlns="${P}relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${R}/styles" Target="styles.xml"/></Relationships>`;
+  files['_rels/.rels']=X+`<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const M='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  files['[Content_Types].xml']=X+`<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${M}sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${M}worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${M}styles+xml"/></Types>`;
+  return x39Zip(files);
+}
+function x39Link(src,rows){ // แหล่งตัวเลขของรายการ BOQ → {คอลัมน์, เงื่อนไขแถว, สูตร}
+  const S="'ปริมาณรายสี'!", rg=c=>`${S}$${c}$6:$${c}$1000`, val={G:r=>r.floor,H:r=>r.len,J:r=>r.cove,K:r=>r.floor+r.cove,L:r=>r.fillet,M:r=>r.cap,N:r=>r.trim,O:r=>r.skirt};
+  const all={area:'G',cove:'J',total:'K',covelen:'H',fillet:'L',cap:'M',trim:'N',skirt:'O'}[src];
+  const mk=(c,key,hit,neg)=>{ const ks=[...new Set(rows.filter(hit).map(r=>r[key]))]; if(ks.some(k=>!k)||(!ks.length&&!neg))return null;
+    const part=ks.map(k=>`SUMIFS(${rg(c)},${rg(key==='brand'?'D':'E')},"${k}")`); return {v:rows.reduce((s,r)=>s+(hit(r)!==!!neg?val[c](r):0),0),f:neg?`SUM(${rg(c)})`+part.map(x=>'-'+x).join(''):part.join('+')}; };
+  if(all)return {v:rows.reduce((s,r)=>s+val[all](r),0),f:`SUM(${rg(all)})`};
+  let m; const L=s=>s==='*'||!s?[]:s.split(',');
+  if(/^mat:/.test(src))return mk('K','code',r=>(x39Mat(r)||{}).id===src);
+  if(m=src.match(/^(no|nocove):(.+)$/))return mk(m[1]==='no'?'G':'J','code',r=>x39No(r)===m[2]);
+  if(m=src.match(/^grp:([fcmb]):(\*|[^-]*)(?:-(.*))?$/)){ const inc=L(m[2]), exc=L(m[3]), k=m[1];
+    const h=(r,a)=>k==='b'?a.includes(r38Key(r.brand)):k==='m'?!!(x39Mat(r)||{}).lab&&a.some(f=>r36Hit(r36Key(x39Mat(r).lab),f)):!!x39No(r)&&a.some(f=>r28Hit(x39No(r),f));
+    const c=k==='f'?'G':k==='c'?'J':'K', key=k==='b'?'brand':'code'; return inc.length?mk(c,key,r=>h(r,inc)&&!h(r,exc)):mk(c,key,r=>h(r,exc),true); }
+  return null;
+}
+function x39Build(rows,proj){
+  const hd=t=>({v:t,s:{f:1,g:1,b:1,a:'center'}}), R0=6, sum=k=>R20_R2(rows.reduce((s,r)=>s+(k==='tot'?r.floor+r.cove:r[k]),0));
+  const key={7:'floor',8:'len',10:'cove',11:'tot',12:'fillet',13:'cap',14:'trim',15:'skirt'}, nf=c=>[7,10,11].includes(c)?1:4;
+  const A=[{c:{1:{v:'ปริมาณตามแบบ แยกชั้นและสี'+(proj?' — '+proj:''),s:{f:2}}}},{c:{1:{v:'แก้ได้เฉพาะตัวเลขสีน้ำเงิน · สีไหนไม่มีให้ปล่อยว่าง · พื้นที่ขึ้นผนัง = ยาว x สูง คำนวณเอง ถ้าแบบบอกมาแต่พื้นที่ ให้พิมพ์ทับได้ · เพิ่มสีใหม่ให้พิมพ์ต่อแถวล่างสุด',s:{f:3}}}},null,{c:{}},{h:32,c:{}}];
+  X39_COL.forEach((x,i)=>{ const c=i+1; A[4].c[c]=hd(x[0]); A[3].c[c]=key[c]?{f:`SUM(${x39L(c)}${R0}:${x39L(c)}1000)`,v:sum(key[c]),s:{f:1,b:1,n:nf(c)}}:{v:c===1?'รวมทั้งโครงการ':'',s:{f:1,b:1}}; });
+  rows.forEach((r,i)=>{ const n=R0+i, b=i&&rows[i-1].pg!==r.pg?2:1, o={}, set=(c,q,s)=>o[c]=Object.assign(q,{s:Object.assign({b},s)}), num=c=>r[X39_COL[c-1][2]]||'';
+    set(1,{v:i+1},{a:'center'}); set(2,{v:/^\d+$/.test(r.fl)?+r.fl:r.fl},{a:'center'}); set(3,{v:r.pg},{a:'center'}); [4,5,6].forEach(c=>set(c,{v:r[X39_COL[c-1][2]]}));
+    [7,8,9,12,13,14,15].forEach(c=>set(c,{v:num(c)},{f:4,n:c===7?1:4}));
+    const calc=r.len>0&&r.h>0&&Math.abs(r.len*r.h/100-r.cove)<0.02;
+    if(r.cove&&!calc)set(10,{v:r.cove},{f:4,n:1}); else set(10,{f:`IF(COUNT(H${n}:I${n})=2,H${n}*I${n}/100,"")`,v:calc?r.cove:''},{n:1});
+    set(11,{f:`IF(COUNT(G${n},J${n})=0,"",SUM(G${n},J${n}))`,v:r.floor||r.cove?R20_R2(r.floor+r.cove):''},{n:1}); set(16,{v:r.note}); A.push({c:o}); });
+  const sh=[{name:'ปริมาณรายสี',widths:X39_COL.map(x=>x[1]),freeze:[6,5],filter:`A5:P${R0+rows.length-1}`,titleRow:5,rows:A}];
+  if(poItems.length){ const Q=[{c:{1:{v:'เทียบกับ BOQ — ตัวเลขตามแบบดึงจากแผ่น "ปริมาณรายสี" เอง',s:{f:2}}}},null,{c:{}}]; ['ที่','รายการ','หน่วย','ตาม BOQ','ตามแบบ','ส่วนต่าง','คิดจาก'].forEach((t,i)=>Q[2].c[i+1]=hd(t));
+    poItems.forEach((it,i)=>{ const n=4+i, d=it.src&&dqGet(it.src), S=R20_R2(pqSum(it)), q=parseFloat(it.qty)||0, L=d&&x39Link(it.src,rows), ok=L&&Math.abs(L.v-S)<=0.05, has=ok||S>0;
+      Q.push({c:{1:{v:i+1,s:{b:1,a:'center'}},2:{v:it.name,s:{b:1}},3:{v:it.unit||'',s:{b:1,a:'center'}},4:{v:q||'',s:{b:1,f:4,n:1}},5:ok?{f:L.f,v:S,s:{b:1,f:5,n:1}}:{v:has?S:'',s:{b:1,n:1}},6:has&&q?{f:`E${n}-D${n}`,v:R20_R2(S-q),s:{b:1,n:3}}:{v:'',s:{b:1}},7:{v:!has?'ยังไม่ผูกกับตัวเลขในแบบ':ok?d.name:'ตัวเลขที่กรอกเองในแอป',s:{b:1}}}}); });
+    sh.push({name:'เทียบ BOQ',widths:[5,60,8,12,12,12,48],rows:Q}); }
+  return x39Book(sh);
+}
+async function x39Export(){
+  const btn=document.getElementById('x39Out'); btn.disabled=true;
+  try{ const rows=await x39Rows(), p=(document.getElementById('projName').value||'').trim();
+    if(!rows.length){ alert('ยังไม่มีแบบ — ใส่แบบ PDF ก่อน'); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(x39Build(rows,p)); a.download=('ปริมาณตามแบบ '+p).trim().replace(/[\\/:*?"<>|]+/g,' ')+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    pqMsg=`ส่งออก Excel แล้ว ${rows.length} แถว — แก้เสร็จแล้วกด "นำเข้า Excel" เพื่อเอากลับเข้าแอป`; renderFloorQty();
+  }catch(e){ console.warn('r39 export',e); alert('ส่งออกไม่สำเร็จ — ลองกดอีกครั้ง'); }
+  finally{ btn.disabled=false; }
+}
+// ── อ่านไฟล์ .xlsx ──
+async function x39Read(buf){ // → {แถวแรก: [{r,c:{A:{v,f}}}]} ของแผ่น "ปริมาณรายสี"
+  const u=new Uint8Array(buf), dv=new DataView(buf); let e=u.length-22; while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--; if(e<0)throw new Error('ไฟล์นี้ไม่ใช่ Excel (.xlsx)');
+  const F={}; let p=dv.getUint32(e+16,true); for(let i=dv.getUint16(e+10,true);i>0;i--){ const nl=dv.getUint16(p+28,true), o=dv.getUint32(p+42,true); F[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),n:dv.getUint32(p+20,true),s:o+30+dv.getUint16(o+26,true)+dv.getUint16(o+28,true)}; p+=46+nl+dv.getUint16(p+30,true)+dv.getUint16(p+32,true); }
+  const get=async n=>{ const f=F[n]; if(!f)return null; const d=u.subarray(f.s,f.s+f.n); return new DOMParser().parseFromString(await new Response(f.m?new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')):d).text(),'application/xml'); };
+  const T=(d,t)=>[...d.getElementsByTagNameNS('*',t)], wb=await get('xl/workbook.xml'), rel=await get('xl/_rels/workbook.xml.rels'); if(!wb||!rel)throw new Error('ไฟล์นี้ไม่ใช่ Excel (.xlsx)');
+  const s=T(wb,'sheet').find(x=>x.getAttribute('name')==='ปริมาณรายสี'); if(!s)throw new Error('ไม่พบแผ่นงานชื่อ "ปริมาณรายสี" ในไฟล์นี้');
+  const id=[...s.attributes].find(a=>/(^|:)id$/.test(a.name)&&a.name!=='sheetId').value, t=T(rel,'Relationship').find(x=>x.getAttribute('Id')===id).getAttribute('Target');
+  const txt=n=>T(n,'t').filter(x=>x.parentNode.localName!=='rPh').map(x=>x.textContent).join(''), ss=await get('xl/sharedStrings.xml'), SS=ss?T(ss,'si').map(txt):[];
+  return T(await get(t.startsWith('/')?t.slice(1):'xl/'+t),'row').map(r=>({r:+r.getAttribute('r'),c:Object.fromEntries(T(r,'c').map(c=>{ const ty=c.getAttribute('t'), v=T(c,'v')[0]; return [c.getAttribute('r').replace(/\d+/,''),{v:ty==='inlineStr'?txt(c):v?(ty==='s'?SS[+v.textContent]:v.textContent):'',f:T(c,'f').length>0}]; }))}));
+}
+function x39Parse(raw){ // แถวใน Excel → แถวของแอป + ข้อผิดพลาดที่ต้องแก้ก่อน
+  const nz=s=>String(s).replace(/\s+/g,''), h=raw.find(r=>Object.values(r.c).some(c=>nz(c.v)==='แผ่นที่')), rows=[], err=[]; if(!h)throw new Error('ไม่พบหัวตาราง — ใช้ไฟล์ที่ส่งออกจากแอปนี้');
+  const M={}; Object.keys(h.c).forEach(c=>M[nz(h.c[c].v)]=c); const miss=X39_COL.filter(x=>(x[2]||x[0]==='ชั้น')&&!M[nz(x[0])]); if(miss.length)throw new Error('ไม่พบช่อง: '+miss.map(x=>x[0].replace('\n',' ')).join(', '));
+  const n=frSheetCount();
+  raw.filter(r=>r.r>h.r).forEach(r=>{ const cell=t=>r.c[M[nz(t)]]||{v:''}, o={note:''};
+    X39_COL.forEach(x=>{ if(!x[2])return; const c=cell(x[0]), v=String(c.v).trim(); if(!X39_NUM.includes(x[2])){ o[x[2]]=v; return; }
+      const k=v.replace(/,/g,''); if(k!==''&&!isFinite(+k)){ err.push(`แถว ${r.r} ช่อง ${x[0].replace('\n',' ')}: "${v}" ไม่ใช่ตัวเลข`); o[x[2]]=0; } else o[x[2]]=x39N(k); if(x[2]==='cove')o._f=c.f||v===''; });
+    if(o._f)o.cove=o.len>0&&o.h>0?R20_R2(o.len*o.h/100):0; delete o._f;
+    if(!X39_NUM.some(k=>o[k]))return; if((o.code||o.name)&&X39_NUM.some(k=>o[k]<0))err.push(`แถว ${r.r}: มีตัวเลขติดลบ`);
+    const pg=Number(o.pg); if(!Number.isInteger(pg)||pg<1||pg>n)err.push(`แถว ${r.r}: แผ่นที่ "${o.pg}" ไม่มีในแบบ (มี 1–${n})`); o.pg=pg; o.fl=String(cell('ชั้น').v).trim(); o.note=String((r.c[M['หมายเหตุ']]||{v:''}).v).trim(); rows.push(o); });
+  if(!rows.length&&!err.length)err.push('ไม่มีตัวเลขในไฟล์นี้'); return {rows,err};
+}
+function x39Diff(cur,rows){ // ช่องที่เปลี่ยน [{pg,row,col,a,b}] + ตัวเลขในแอปที่เคยแก้แยกไว้
+  const D=[], nm=r=>[r.code,r.name].filter(Boolean).join(' ')||'(ไม่ระบุสี)', K=a=>{ const n={}, m=new Map(); a.filter(r=>X39_NUM.some(k=>r[k])).forEach(r=>{ const k=r.pg+'|'+(pqNorm(r.code)||pqNorm(r.name)); n[k]=(n[k]||0)+1; m.set(k+'|'+n[k],r); }); return m; };
+  const A=K(cur), B=K(rows), col=k=>X39_COL.find(x=>x[2]===k)[0].replace('\n',' ');
+  A.forEach((r,k)=>{ if(!B.has(k))D.push({pg:r.pg,row:nm(r),col:'ลบแถว',a:fmtQ(R20_R2(r.floor+r.cove))+' ตร.ม.',b:'ไม่มี'}); });
+  B.forEach((r,k)=>{ const o=A.get(k); if(!o){ D.push({pg:r.pg,row:nm(r),col:'เพิ่มแถว',a:'ไม่มี',b:fmtQ(R20_R2(r.floor+r.cove))+' ตร.ม.'}); return; }
+    X39_NUM.forEach(f=>{ if(Math.abs(o[f]-r[f])>0.005)D.push({pg:r.pg,row:nm(r),col:col(f),a:o[f]?fmtQ(o[f]):'ว่าง',b:r[f]?fmtQ(r[f]):'ว่าง'}); }); ['brand','name'].forEach(f=>{ if(o[f]!==r[f])D.push({pg:r.pg,row:nm(r),col:col(f),a:o[f]||'ว่าง',b:r[f]||'ว่าง'}); }); });
+  const fl={}; rows.forEach(r=>{ if(r.fl&&!fl[r.pg]){ fl[r.pg]=1; const o=(cur.find(x=>x.pg===r.pg)||{}).fl||''; if(o!==r.fl)D.push({pg:r.pg,row:'แผ่นนี้',col:'ชั้น',a:o||'ว่าง',b:r.fl}); } });
+  if(dqGet('area')){ const c0=x39Calc(cur).o, c1=x39Calc(rows).o; drawQty.forEach(d=>{ if(!/^(mat|no|nocove):/.test(d.id))return; for(let p=1;p<=frSheetCount();p++){ const a=x39N((d.pq||{})[p]), o=x39N((c0[d.id]||{})[p]), b=x39N((c1[d.id]||{})[p]); if(Math.abs(o-b)<0.006&&Math.abs(a-b)>0.005)D.push({pg:p,row:d.name,col:'ตัวเลขที่แก้ไว้ในแอป',a:a?fmtQ(a):'ว่าง',b:b?fmtQ(b):'ว่าง'}); } }); }
+  return D.sort((a,b)=>a.pg-b.pg);
+}
+function x39Ask(D){
+  return new Promise(res=>{ const ov=document.createElement('div'); ov.className='ask-ov'; ov.style.zIndex=(++ovTop)+5;
+    ov.innerHTML=`<div class="ask-box" role="dialog" aria-modal="true" style="max-width:760px;display:flex;flex-direction:column"><h3>นำเข้า Excel — เปลี่ยน ${D.length} ช่อง</h3><div class="ask-msg">ตรวจก่อนยืนยัน ยังไม่มีอะไรเปลี่ยนในแอป</div><div style="overflow:auto;min-height:0"><table class="x39t"><tr><th>ชั้น</th><th>สี</th><th>ช่อง</th><th>เดิม</th><th>ใหม่</th></tr>${D.map(d=>`<tr><td>${prEsc(frFloorLabel(d.pg))}</td><td>${prEsc(d.row)}</td><td>${prEsc(d.col)}</td><td class="n">${prEsc(d.a)}</td><td class="n"><b>${prEsc(d.b)}</b></td></tr>`).join('')}</table></div><div class="ask-btns"><button type="button" data-a="">ยกเลิก</button><button type="button" class="pri" data-a="1">ยืนยันนำเข้า</button></div></div>`;
+    ov.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ ov.remove(); res(!!b.dataset.a); } }); document.body.appendChild(ov); });
+}
+function x39Apply(rows){ // ใส่ตัวเลขเข้าแอป — พลาดกลางทางให้กลับเป็นของเดิมทั้งหมด
+  const keep=JSON.stringify([drawQty,poItems.map(i=>[i.src,i.pq]),pageFloors,xlRows]);
+  try{
+    const {o,lab}=x39Calc(rows), NM={area:o.cove?'พื้นที่พื้น (ไม่รวมขึ้นผนัง)':'พื้นที่ปูพื้น',cove:'ปูขึ้นผนัง',total:'พื้นรวมขึ้นผนัง',skirt:'บัวเชิงผนัง',trim:'เส้นกันสะดุด (คิ้วขอบ)',fillet:'เส้นหนุนหลัง (ตัวรองโค้งมุม)',cap:'เส้นปิดหัว',covelen:'ความยาวงานขึ้นผนัง'};
+    if(!o.cove&&!dqGet('total'))delete o.total;
+    if(dqGet('covelen')||rows.some(r=>r.len&&Math.abs(r.len-r.fillet)>0.005)){ o.covelen={}; rows.forEach(r=>{ if(r.len)o.covelen[r.pg]=R20_R2((o.covelen[r.pg]||0)+r.len); }); }
+    Object.keys(o).forEach(id=>{ if(!dqGet(id))drawQty.push({id,name:NM[id]||id.replace(/^no:/,'พื้น ').replace(/^nocove:/,'ปูขึ้นผนัง พื้น '),unit:/^(skirt|trim|fillet|cap|covelen)$/.test(id)?'ม.':'ตร.ม.',pq:{},auto:true}); });
+    drawQty=drawQty.filter(d=>{ if(!X39_BASE.includes(d.id)&&!/^(mat:|no:|nocove:|covelen$)/.test(d.id))return true; d.pq=o[d.id]||{}; if(/^mat:/.test(d.id)){ if(lab[d.id])d.lab=lab[d.id]; else delete d.lab; } return Object.keys(d.pq).length||poItems.some(it=>it.src===d.id); });
+    rows.forEach(r=>{ const m=x39Mat(r), d=m&&dqGet(m.id); if(d){ if(r.brand)d.brand=r.brand; else delete d.brand; if(d.name.startsWith('mat:')||!pqNorm(d.name).includes(pqNorm(r.name)))d.name=m.full; } if(r.fl)pageFloors[r.pg]=r.fl; });
+    const A=dqGet('area'); if(A)A.scan36=true;
+    r28Groups(); r36Groups(); poItems.forEach(it=>{ if(!it.src&&!pqHas(it)){ const g=pqGuessSrc(it); if(g)it.src=g; } else if(it.src==='fillet'&&!it.srcPick&&dqGet('covelen')&&pqGuessSrc(it)==='covelen')it.src='covelen'; });
+    r28Relink(); pqSyncSrc(); const rk=d=>{ const i=X39_BASE.indexOf(d.id); return i>=0?i:/^no:/.test(d.id)?20:/^nocove:/.test(d.id)?30:/^grp:/.test(d.id)?40:50; }; drawQty.sort((a,b)=>rk(a)-rk(b));
+    xlRows={at:todayISO(),rows};
+  }catch(e){ const k=JSON.parse(keep); drawQty=k[0]; poItems.forEach((it,i)=>{ it.src=k[1][i][0]; it.pq=k[1][i][1]||{}; }); pageFloors=k[2]; xlRows=k[3]; throw e; }
+}
+async function x39Import(inp){
+  const f=inp.files[0]; inp.value=''; if(!f)return;
+  try{ const {rows,err}=x39Parse(await x39Read(await f.arrayBuffer()));
+    if(err.length){ alert('ยังนำเข้าไม่ได้ — แก้ในไฟล์ Excel ก่อน\n\n'+err.slice(0,12).join('\n')+(err.length>12?`\n…และอีก ${err.length-12} จุด`:'')); return; }
+    const D=x39Diff(await x39Rows(),rows), first=!dqGet('area');
+    if(!D.length&&!first){ pqMsg='ตัวเลขใน Excel ตรงกับในแอปทุกช่อง — ไม่มีอะไรเปลี่ยน'; renderFloorQty(); return; }
+    if(D.length&&!await x39Ask(D)){ pqMsg='ยกเลิกแล้ว — ไม่มีอะไรเปลี่ยน'; renderFloorQty(); return; }
+    x39Apply(rows); pqMsg=`นำเข้าจาก Excel แล้ว ${D.length?`เปลี่ยน ${D.length} ช่อง`:`${rows.length} แถว`}`; renderFloorQty(); try{Autosave.mark();}catch(_){}
+  }catch(e){ console.warn('r39 import',e); alert('นำเข้าไม่สำเร็จ ข้อมูลในแอปยังเหมือนเดิม\n\n'+(e instanceof TypeError||e instanceof ReferenceError?'อ่านไฟล์นี้ไม่ได้ — ลองบันทึกจาก Excel เป็น .xlsx ใหม่ หรืออัปเดตเบราว์เซอร์':e.message)); }
+}
+// ── เติมจากแบบ ไม่ทับตัวเลขจาก Excel โดยไม่ถาม ──
+pqAutoFill=(function(prev){ return async function(){
+  if(!xlRows||!pdfDoc)return prev.apply(this,arguments);
+  const a=await askChoice({title:'ตัวเลขชุดนี้นำเข้าจาก Excel',msg:'ถ้าอ่านจากแบบใหม่ ตัวเลขที่แก้ไว้ใน Excel จะถูกแทนที่',okText:'ดำเนินการ',def:'keep',options:[{value:'keep',label:'คงตัวเลขจาก Excel ไว้'},{value:'replace',label:'อ่านจากแบบใหม่ทั้งหมด',desc:'แทนที่ตัวเลขจาก Excel'}]});
+  if(a!=='replace'){ pqMsg='คงตัวเลขจาก Excel ไว้ — ไม่มีอะไรเปลี่ยน'; renderFloorQty(); return; }
+  const ask=askChoice, was=xlRows; askChoice=async()=>'replace'; xlRows=null;
+  try{ await prev.apply(this,arguments); }finally{ askChoice=ask; if(/ไม่สำเร็จ/.test(pqMsg||''))xlRows=was; }
+  if(!xlRows&&dqGet('covelen')){ poItems.forEach(it=>{ if(it.src==='covelen')it.src='fillet'; }); drawQty=drawQty.filter(d=>d.id!=='covelen'); pqSyncSrc(); renderFloorQty(); }   // แบบไม่มีความยาวนี้แยก = เท่ากับเส้นหนุนหลัง
+}; })(pqAutoFill);
+// ── Edgetrim = เส้นกันสะดุด · งานขึ้นผนังที่ BOQ นับเป็นเมตร = ความยาวขึ้นผนัง ──
+pqGuessSrc=(function(prev){ return function(it){
+  if(pqUnitKind(it.unit)==='m'){ const n=pqNorm(it.name), has=id=>dqGet(id)?id:''; if(/กันสะดุด/.test(n))return has('trim'); if(/ขึ้นผนัง|ขึ้นโค้ง|curve|cove/.test(n)&&!/หนุนหลัง|fillet|ปิดหัว|capping/.test(n))return has('covelen')||has('fillet'); }
+  return prev(it);
+}; })(pqGuessSrc);
+{ const b=buildProjectData; buildProjectData=function(){ const d=b.apply(this,arguments); if(xlRows)d.xlRows=xlRows; return d; };
+  const a=applyProjectData; applyProjectData=async function(d){ xlRows=(d&&d.xlRows)?JSON.parse(JSON.stringify(d.xlRows)):null; return a.apply(this,arguments); }; }
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.x39t{border-collapse:collapse;width:100%;font-size:13px}.x39t th,.x39t td{border:1px solid var(--border);padding:5px 8px;text-align:left}.x39t th{position:sticky;top:0;background:var(--bg3)}.x39t .n{text-align:right;white-space:nowrap}#pqOverlay .mkpop-btns{flex-wrap:wrap}#pqOverlay .mkpop-btns button{min-width:130px}'}));
 
 </script>
 </body>
