@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 44</title>
+<title>Floor Markup Report · rev 45</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 44</span>
+    Markup Report <span class="rev-tag">rev 45</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6494,7 +6494,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 44';
+const APP_REV='rev 45';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -9185,7 +9185,8 @@ let waxOff=false; // ผู้ใช้ลบแท็บแว็กซ์เ�
 function r19Valid(k){ return !!k&&LAYERS.some(l=>l.key===k); }
 // หมวดของรายการ: ที่เลือกไว้เอง > หมวดที่พื้นที่ส่วนใหญ่ผูกอยู่ > เดาจากชื่อ
 const _r19IL=frItemLayerMap;
-frItemLayerMap=function(){ const map=_r19IL(); poItems.forEach(it=>{ if(r19Valid(it.layer))map.set(String(it.id),it.layer); }); return map; };
+const r45Wax=it=>R19_WAX.test(it.name||'')&&!/ติดตั้ง|ปู(?!น)/.test(it.name||'');   // rev 45: งานลงแว็กซ์ล้วน — ไม่มีแท็บแว็กซ์ = อยู่ใน "รายการอื่น ๆ" ไม่เอาไปรวมกับงานติดตั้ง
+frItemLayerMap=function(){ const map=_r19IL(), wax=LAYERS.find(l=>R19_WAX.test(l.name||'')); poItems.forEach(it=>{ if(r19Valid(it.layer))map.set(String(it.id),it.layer); else if(r45Wax(it))map.set(String(it.id),wax?wax.key:''); }); return map; };
 function pqSetLayer(id,lk){ const it=poItems.find(x=>String(x.id)===String(id)); if(!it)return; it.layer=r19Valid(lk)?lk:''; renderFloorQty(); try{Autosave.mark();}catch(_){} }
 // แท็บงานลงแว็กซ์: มีรายการแว็กซ์ที่ยังไม่ถูกผูกกับพื้นที่ใด → สร้างแท็บและจัดรายการเข้าให้
 function r19EnsureWax(){
@@ -12401,7 +12402,7 @@ renderFloorQty=function(){
   const rows=poItems.map((it,i)=>{
     const d=it.src?dqGet(it.src):null, s=pqSum(it), Q=parseFloat(it.qty)||0, df=R20_R2(s-Q), bad=s>0&&Q>0&&Math.abs(df)>Math.max(.5,Q*.005), w=r35ItemWarn(it,!!d&&pqUnitKind(d.unit)!==pqUnitKind(it.unit)); if(w)nW++;
     return `<tr><th scope="row" class="nm">${i+1}. ${esc(it.name)||'-'}${w&&r43Warn===String(it.id)?`<span class="w">${w}</span>`:''}</th>
-      <td><select aria-label="นับงานจาก" onchange="pqSetLayer('${it.id}',this.value)">${LAYERS.map(l=>`<option value="${l.key}" ${IL.get(String(it.id))===l.key?'selected':''}>${esc(l.name)}</option>`).join('')}</select></td>
+      <td><select aria-label="นับงานจาก" onchange="pqSetLayer('${it.id}',this.value)">${IL.get(String(it.id))?'':'<option value="" selected>ไม่นับรวม (รายการอื่น ๆ)</option>'}${LAYERS.map(l=>`<option value="${l.key}" ${IL.get(String(it.id))===l.key?'selected':''}>${esc(l.name)}</option>`).join('')}</select></td>
       <td><select aria-label="ใช้พื้นที่" onchange="pqSetSrc('${it.id}',this.value)">${r42Opts(it)}</select></td>
       <td>${esc(it.unit||'')}</td><td class="t">${num(s)}</td><td>${num(Q)}</td>
       <td class="${!s||!Q?'':bad?'bad':'ok'}">${!s||!Q?'–':!bad?'ตรงกัน':(df>0?'แบบเกิน ':'แบบขาด ')+fmtQ(Math.abs(df))}${w?` <button class="r43i" title="ดูว่าควรตรวจอะไร" aria-label="ดูคำเตือน" onclick="r43Warn=r43Warn==='${it.id}'?'':'${it.id}';renderFloorQty()">⚠</button>`:''}</td>${
