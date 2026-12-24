@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 43</title>
+<title>Floor Markup Report · rev 44</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 43</span>
+    Markup Report <span class="rev-tag">rev 44</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -3764,18 +3764,21 @@ function getPageLabel(pg){ // rev 16: แผ่นที่ 3 (ชั้น 5 ·
 // sum of all entered sheet areas (for cross-checking against PO)
 function getSheetsSum(){let t=0;Object.keys(pageAreas).forEach(pg=>{const v=parseFloat(pageAreas[pg]);if(v>0)t+=v;});return t;}
 // project area used for project-level %: prefer PO, else fall back to sheets sum
+function drawAreaSum(){ return dqSum(dqGet('total'))||dqSum(dqGet('area'))||getSheetsSum(); } // rev 44: ยอดที่อ่านจากแบบทุกแผ่น · ยังไม่ได้อ่าน = แถวที่กรอกเอง
 function usePoAreaFromSheets(){ // ยกยอดรวมจากทุกแผ่นมาเป็นค่าสัญญา (ให้ % ตรงกับแบบจริง)
-  const s=getSheetsSum(); if(!(s>0))return;
+  const s=drawAreaSum(); if(!(s>0))return;
+  if(!confirm(`เปลี่ยนพื้นที่ตามสัญญา ${getPoArea().toLocaleString()} เป็น ${fmtQ(s)} ตร.ม.?\n\nเลขเดิมจะหายไป`))return;
   poArea=String(+s.toFixed(3));
   document.getElementById('poArea').value=poArea;
   syncPoAreaMgr();
-  renderProgress(); renderInsights();
+  renderProgress(); renderInsights(); try{Autosave.mark();}catch(_){}
 }
 function clearPoArea(){ // ล้างค่าสัญญา → ระบบจะใช้ยอดรวมจากแผ่นเป็นฐานเสมอ
+  if(!confirm(`ลบพื้นที่ตามสัญญา ${getPoArea().toLocaleString()} ตร.ม. ทิ้ง?\n\nหมวดงานที่ไม่มี BOQ จะคิดร้อยละจากพื้นที่ของแผ่นที่กรอกเองแทน (${fmtQ(getSheetsSum())} ตร.ม.)`))return;
   poArea='';
   document.getElementById('poArea').value='';
   syncPoAreaMgr();
-  renderProgress(); renderInsights();
+  renderProgress(); renderInsights(); try{Autosave.mark();}catch(_){}
 }
 function getProjectArea(){return getPoArea()||getSheetsSum();}
 // "done" area = sum of markup areas on a page / whole project
@@ -3963,7 +3966,7 @@ function renderProgress(){
   }
   // whole project — per layer
   if(po||hasBoq){
-    const sSum=getSheetsSum(), usingPo=getPoArea()>0;
+    const sSum=drawAreaSum(), usingPo=getPoArea()>0;
     // บอกให้ชัดว่า % ทั้งโครงการคิดจากฐานไหน — กันเคสพิมพ์ PO ไว้นานแล้วลืม แล้วมันไปทับยอดจากแผ่นเงียบๆ
     html+=`<div style="font-size:11px;font-weight:600;color:var(--text);margin:11px 0 7px;padding-top:10px;border-top:1px solid var(--border)">ทั้งโครงการ ณ วันนี้
       <span style="font-weight:400;color:var(--text2)">(นับเฉพาะที่ลงวันเสร็จแล้ว)</span></div>`;
@@ -3979,13 +3982,13 @@ function renderProgress(){
     if(usingPo && sSum>0){
       const diff=getPoArea()-sSum;
       if(Math.abs(diff)>0.5){
-        html+=`<div class="prog-warn">⚠ พื้นที่แผ่นรวม ${sSum.toLocaleString()} ${diff>0?'ขาด':'เกิน'} ${Math.abs(diff).toLocaleString()} จากสัญญา ${getPoArea().toLocaleString()}
+        html+=`<div class="prog-warn">⚠ พื้นที่ตามแบบรวม ${fmtQ(sSum)} ${diff>0?'ขาด':'เกิน'} ${fmtQ(Math.abs(diff))} จากสัญญา ${getPoArea().toLocaleString()}
           <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
-            <button class="mini-btn" onclick="usePoAreaFromSheets()" title="ใช้ยอดรวมจากแผ่นเป็นฐานคิด %">ใช้ยอดจากแผ่น (${sSum.toLocaleString()})</button>
+            <button class="mini-btn" onclick="usePoAreaFromSheets()" title="ใช้ยอดรวมจากแผ่นเป็นฐานคิด %">ใช้ยอดจากแบบ (${fmtQ(sSum)})</button>
             <button class="mini-btn" onclick="clearPoArea()" title="ล้างค่าสัญญา แล้วให้ระบบใช้ยอดรวมจากแผ่นเสมอ">ล้างค่าสัญญา</button>
           </div></div>`;
       }else{
-        html+=`<div class="prog-ok">✓ พื้นที่แผ่นรวมตรงกับสัญญา ${getPoArea().toLocaleString()} ตร.ม.</div>`;
+        html+=`<div class="prog-ok">✓ พื้นที่ตามแบบรวมตรงกับสัญญา ${getPoArea().toLocaleString()} ตร.ม.</div>`;
       }
     }
   }
@@ -6491,7 +6494,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 43';
+const APP_REV='rev 44';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
