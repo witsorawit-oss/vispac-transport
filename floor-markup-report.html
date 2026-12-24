@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 39</title>
+<title>Floor Markup Report · rev 40</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 39</span>
+    Markup Report <span class="rev-tag">rev 40</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -3932,15 +3932,16 @@ function renderList(){
 function renderProgress(){
   const box=document.getElementById('progbox');
   const po=getProjectArea();
-  const sheetArea=getPageArea(pageNum);
+  const sheetArea=pdfDoc?r29SheetArea(pageNum):0; // ตอนเปิดแอปสคริปต์ชุดหลังยังไม่โหลด
   const hasBoq=poItems.some(it=>parseFloat(it.qty)>0);
   if(!po && !sheetArea && !hasBoq){const ac=auditChipHTML();box.className=ac?'progbox':'progbox empty';box.innerHTML=ac;return;}
   box.className='progbox';
 
   const barCol=pct=>pct>=100?'var(--green)':pct>=50?'var(--accent)':'var(--blue)';
   // one progress line per layer (each compared to the SAME area, never summed)
-  const layerLines=(area,doneFn)=>LAYERS.map(l=>{
-    const done=doneFn(l.key);
+  const layerLines=()=>LAYERS.map(l=>{
+    const x=r40Sheet(pageNum,l.key), done=x.D, area=x.T;
+    if(x.out) return `<div class="prog-line"><div class="prog-top"><span class="lbl"><span class="dot" style="background:${l.color}"></span>${l.name}</span><span class="val">นอก BOQ</span></div></div>`;
     if(!area) return '';
     const raw=done/area*100, pct=Math.min(100,raw);
     return `<div class="prog-line">
@@ -3954,7 +3955,7 @@ function renderProgress(){
   // this sheet — per layer
   if(sheetArea){
     html+=`<div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:7px">${getPageLabel(pageNum)} <span style="font-weight:400;color:var(--text2)">(พื้นที่ตามแบบ ${sheetArea.toLocaleString()} ตร.ม.)</span></div>`;
-    html+=layerLines(sheetArea,(lk)=>donePageLayer(pageNum,lk));
+    html+=layerLines();
   }else{
     html+=`<div style="font-size:11px;color:var(--text2);margin-bottom:9px">กรอก "พื้นที่ตามแบบของแผ่น" ในตารางปริมาณรายชั้น เพื่อดู % ของแผ่น</div>`;
   }
@@ -5497,19 +5498,18 @@ function exportExcel(){
   const sheets=[...new Set([...Object.keys(pageAreas).map(Number),...wmk().map(m=>m.page)])].filter(pg=>getPageArea(pg)>0||donePage(pg)>0).sort((a,b)=>a-b);
   let sheetRows='';
   sheets.forEach(pg=>{
-    const pa=getPageArea(pg);
+    const pa=r29SheetArea(pg);
     let cells='';
     LAYERS.forEach(l=>{
       const d=donePageLayer(pg,l.key);
-      const pct=pa?d/pa*100:null;
-      cells+=`<td style="${tdNum}">${d>0?d.toLocaleString():'-'}</td><td style="${tdNum}">${pct!=null?fmtPct(pct):'-'}</td>`;
+      cells+=`<td style="${tdNum}">${d>0?d.toLocaleString():'-'}</td><td style="${tdNum}">${r40Txt(r40Sheet(pg,l.key))}</td>`;
     });
     sheetRows+=`<tr><td style="${td}">${esc(getPageLabel(pg))}</td><td style="${tdNum}">${pa?pa.toLocaleString():'-'}</td>${cells}</tr>`;
   });
   let totalCells='';
   LAYERS.forEach(l=>{
     const d=doneLayer(l.key);
-    const pct=po?d/po*100:null;
+    const pct=layerProg(l.key).pct;
     totalCells+=`<td style="${tdBold}">${d.toLocaleString()}</td><td style="${tdBold}">${pct!=null?fmtPct(pct):'-'}</td>`;
   });
   const layerTopHead=LAYERS.map(l=>`<th colspan="2" style="${th};background:${l.color};color:#000">${esc(l.name)}</th>`).join('');
@@ -5719,10 +5719,8 @@ function svgSheetBars(sheets){
   const bw=(groupW-14)/LAYERS.length;
   sheets.forEach((pg,i)=>{
     const gx=padL+8+i*((W-padL-8)/sheets.length);
-    const pa=getPageArea(pg);
     LAYERS.forEach((l,li)=>{
-      const d=donePageLayer(pg,l.key);
-      const pct=pa?Math.min(100,d/pa*100):0;
+      const x40=r40Sheet(pg,l.key), pct=x40.T>0?Math.min(100,x40.D/x40.T*100):0;
       const bh=(H-padT-padB)*pct/100;
       const x=gx+li*bw;
       const y=H-padB-bh;
@@ -6581,7 +6579,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 39';
+const APP_REV='rev 40';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -7340,9 +7338,11 @@ function meetProgressTableV3(D,only){
   groups.forEach(g=>{
     const no=g.l?layerNo(g.l.key):'–';
     body+=`<tr class="g"><td class="c">${no}</td><td colspan="${hasPrev?8:6}">${g.l?`<span class="dot" style="background:${g.l.color}"></span>หมวดที่ ${no} ${prEsc(g.l.name)}`:'รายการอื่น ๆ'}</td></tr>`;
+    const sum=g.l?r40SumRow(g,D,hasPrev):'';
     g.rows.forEach((r,i)=>{body+=`<tr><td class="c">${g.l?no+'.'+(i+1):i+1}</td><td>${prEsc(r.name)}</td><td class="c">${prEsc(r.unit)}</td><td class="n">${fmtQ(r.boqQty)}</td>
       ${hasPrev?`<td class="n">${fmtQ(r.accPrev)}</td><td class="n">${r.add>0.0001?'+'+fmtQ(r.add):'–'}</td>`:''}<td class="n"><b>${fmtQ(r.acc)}</b></td><td class="n">${fmtQ(r.remain)}</td>
       <td class="n">${r.pct==null?'–':fmtPct(r.pct)}<div class="bar"><i style="width:${Math.min(100,r.pct||0)}%;background:${g.l?g.l.color:'#5f6b7a'}"></i></div></td></tr>`;});
+    body+=sum;
   });
   return `<table class="t"><tr><th style="width:7%">ลำดับ</th><th>รายการ</th><th>หน่วย</th><th>ตามสัญญา</th>${hasPrev?'<th>ครั้งก่อน</th><th>งวดนี้</th>':''}<th>สะสม</th><th>คงเหลือ</th><th style="width:14%">ร้อยละ</th></tr>${body}</table>
   <div class="note">ยอดสะสม ณ ${thDate(D.cut,true)}${hasPrev?` · งวดนี้ = ${thDate(D.pcut)} – ${thDate(D.cut)} (เทียบกับประชุมครั้งที่ ${D.prev.no})`:''} · นับเฉพาะงานที่ลงวันเสร็จแล้ว</div>`;
@@ -7431,13 +7431,13 @@ async function printReport(mode,only){
   const dpl=(pg,lk)=>r29DoneArea(pg,lk,cut);
   const overL=[], noArea=[];
   const sheetRows=sheets.map(pg=>{const pa=r29SheetArea(pg);return `<tr><td>${esc(getPageLabel(pg))}</td><td class="n">${pa?fmtQ(pa):'-'}</td>${PL.map(l=>{const d=dpl(pg,l.key);
-      const pc=pa&&d?d/r38LayerArea(pg,l.key)*100:null, ov=pc!=null&&pc>=100.05;
-      if(ov)overL.push(`${getPageLabel(pg)} ${l.name} ${fmtPct(pc)}`); if(d&&!pa)noArea.push(`${getPageLabel(pg)} ${l.name}`);
-      return `<td class="n">${d?fmtQ(d):'–'}</td><td class="n"${ov?' style="color:#c0392b;font-weight:700"':''}>${pc!=null?(ov?'⚠ ':'')+fmtPct(pc):(d?'⚠ ไม่มีพื้นที่':'–')}</td>`;}).join('')}</tr>`;}).join('');
+      const x=r40Sheet(pg,l.key,cut), pc=x.T>0&&x.D?x.D/x.T*100:null, ov=pc!=null&&pc>=100.05;
+      if(ov)overL.push(`${getPageLabel(pg)} ${l.name} ${fmtPct(pc)}`); if(d&&!pa&&!x.out)noArea.push(`${getPageLabel(pg)} ${l.name}`);
+      return `<td class="n">${d?fmtQ(d):'–'}</td><td class="n"${ov?' style="color:#c0392b;font-weight:700"':''}>${x.out?'นอก BOQ':pc!=null?(ov?'⚠ ':'')+fmtPct(pc):(d&&!pa?'⚠ ไม่มีพื้นที่':'–')}</td>`;}).join('')}</tr>`;}).join('');
   const sumA=sheets.reduce((s,pg)=>s+r29SheetArea(pg),0);
   const sheetTbl=sheets.length?`<table class="t"><tr><th rowspan="2">แผ่นแบบ</th><th rowspan="2">พื้นที่ตามแบบ<br>(ตร.ม.)</th>${PL.map(l=>`<th colspan="2"><span class="dot" style="background:${l.color}"></span>${esc(l.name)}</th>`).join('')}</tr><tr>${PL.map(()=>'<th>เสร็จ (ตร.ม.)</th><th>ร้อยละ</th>').join('')}</tr>${sheetRows}
-    <tr class="sum"><td>รวมทั้งโครงการ (${sheets.length} แผ่น)</td><td class="n">${sumA?fmtQ(sumA):'-'}</td>${PL.map(l=>{const d=sheets.reduce((s,pg)=>s+dpl(pg,l.key),0);const sA=sheets.reduce((s,pg)=>s+r38LayerArea(pg,l.key),0);return `<td class="n">${fmtQ(d)}</td><td class="n">${sA?fmtPct(d/sA*100):'–'}</td>`;}).join('')}</tr></table>
-    <div class="note">พื้นที่ตามแบบ = พื้นที่พื้น (ไม่รวมขึ้นผนัง) ที่อ่านจากแบบ แผ่นที่อ่านไม่ได้ใช้ค่าที่กรอกเอง · แถวรวมเทียบกับพื้นที่ทั้งโครงการ · นับทุกจุดที่ลงวันเสร็จแล้ว จึงอาจต่างจากตาราง BOQ ที่นับเฉพาะจุดที่ติ๊กรายการ${r38CoveNote(sheets,PL)}</div>
+    <tr class="sum"><td>รวมทั้งโครงการ (${sheets.length} แผ่น)</td><td class="n">${sumA?fmtQ(sumA):'-'}</td>${PL.map(l=>{const d=sheets.reduce((s,pg)=>s+dpl(pg,l.key),0);const sA=sheets.reduce((s,pg)=>s+r38LayerArea(pg,l.key),0);const lp=LP.find(x=>x.l.key===l.key).lp;return `<td class="n">${fmtQ(d)}</td><td class="n">${lp.basis==='boq'&&lp.pct!=null?`${fmtPct(lp.pct)}<br><small style="font-weight:400">ของ BOQ ${fmtQ(lp.base)}</small>`:sA?fmtPct(d/sA*100):'–'}</td>`;}).join('')}</tr></table>
+    <div class="note">พื้นที่ตามแบบ = พื้นที่พื้น (ไม่รวมขึ้นผนัง) ที่อ่านจากแบบ แผ่นที่อ่านไม่ได้ใช้ค่าที่กรอกเอง · แถวรวมเทียบกับ BOQ · นับทุกจุดที่ลงวันเสร็จแล้ว จึงอาจต่างจากตาราง BOQ ที่นับเฉพาะจุดที่ติ๊กรายการ${r40Note(sheets,PL,cut)}</div>
     ${overL.length?`<div class="note" style="color:#c0392b">⚠ งานเสร็จเกินพื้นที่ตามแบบ — ควรตรวจตัวเลขที่กรอก: ${overL.map(esc).join(' · ')}</div>`:''}
     ${noArea.length?`<div class="note" style="color:#c0392b">⚠ แผ่นที่มีงานแต่ไม่มีพื้นที่ตามแบบ (ไม่ได้นับในตัวหาร): ${noArea.map(esc).join(' · ')}</div>`:''}`:'<div class="empty">— ยังไม่มีพื้นที่ตามแบบ —</div>';
   const page2=`<section class="page">${rptHead(P,title)}
@@ -8778,7 +8778,7 @@ function frPageLayer(pg,lk,S,E,IL){
   if(!rows.length&&mks.length){ // หมวดนี้ยังไม่มีรายการ BOQ → ใช้พื้นที่ตามแบบของแผ่น
     basis='sheet';
     const A=st=>mks.filter(m=>frStat(m,S,E)===st).reduce((s,m)=>s+q(m.area),0);
-    rows=[{id:null,name:'พื้นที่ตามแบบของแผ่น',unit:'ตร.ม.',area:true,total:getPageArea(pg)||0,prev:A('prev'),cur:A('cur'),unknown:!(getPageArea(pg)>0)}];
+    rows=[{id:null,name:'พื้นที่ตามแบบของแผ่น',unit:'ตร.ม.',area:true,total:r29SheetArea(pg)||0,prev:A('prev'),cur:A('cur'),unknown:!(r29SheetArea(pg)>0)}];
   }
   return {lk,mks,rows,basis,unlinked:basis==='boq'?mks.filter(m=>!mkItems(m).length):[],noDate:mks.filter(m=>frStat(m,S,E)==='none')};
 }
@@ -8963,7 +8963,7 @@ function frSummaryHTML(P,S,E,SD,pg0,tot){
     const head1='<tr><th rowspan="2" style="width:6%">ชั้น</th>'+gs.map(g=>`<th colspan="5" class="grp"><i style="background:${g.col}"></i>${prEsc(g.name)} (${prEsc(g.unit)})</th>`).join('')+'</tr>';
     const head2='<tr>'+gs.map(()=>'<th class="sub">ทั้งหมด</th><th class="sub">ยกมา</th><th class="sub">สัปดาห์นี้</th><th class="sub">สะสม</th><th class="sub">คงเหลือ</th>').join('')+'</tr>';
     const cell=(c,grand)=>{ const T=c.T, cum=c.P+c.C, full=T>0&&cum>=T-0.01?' full':'';
-      return `<td class="n tt">${T>0?frF(T):'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
+      return `<td class="n tt">${T>0?frF(T):c.out?'<small>นอก BOQ</small>':'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
     const body=fl.map(f=>`<tr><td class="l flr">${prEsc(f.label)}${f.pages.length>1?`<small>${f.pages.length} แผ่น</small>`:''}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('');
     const last=fi===fchunks.length-1;
     const grand=last?`<tr class="grand"><td class="l">รวมทั้งโครงการ</td>${gs.map(g=>r37GrandCell(SD.total[g.key])).join('')}</tr>`:'';
@@ -9102,7 +9102,7 @@ async function printFloorReport(opt,S0,E0,o0){
         PD[pg]=PD[pg]||{layers:lks.map(lk=>frPageLayer(pg,lk,S,E,IL)).filter(d=>d.rows.length),issues:[],pins:[],plan:[],sl:[],ins:[]}; } }
     floors.sort((a,b)=>Math.min(...a.pages)-Math.min(...b.pages));
     let anyUnk=false;
-    floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>(PD[pg].layers.find(d=>d.lk===g.lk))).filter(Boolean); const c=frGroupCell(D,g); f.cells[g.key]=c; if(c.unk)anyUnk=true; }); });
+    floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>(PD[pg].layers.find(d=>d.lk===g.lk))).filter(Boolean); const c=frGroupCell(D,g); if(!c.T&&g.key.endsWith('|a')&&f.pages.every(pg=>r40Out(pg,g.lk)))c.out=true; f.cells[g.key]=c; if(c.unk)anyUnk=true; }); });
     const total={};
     groups.forEach(g=>{ const P2=floors.reduce((s,f)=>s+f.cells[g.key].P,0), C2=floors.reduce((s,f)=>s+f.cells[g.key].C,0);
       let T=g.fallback?floors.reduce((s,f)=>s+f.cells[g.key].T,0):g.items.reduce((s,it)=>s+(pqHas(it)?pqSum(it):(parseFloat(it.qty)||0)),0);
@@ -9520,8 +9520,8 @@ pqAutoFill=async function(){
   const bar=document.createElement('div'); bar.className='pg-sum'; bar.id='pgSum'; bar.style.display='none';
   const lb=document.getElementById('layerBar'); if(lb&&lb.parentNode)lb.parentNode.insertBefore(bar,lb.nextSibling);
 })();
-function pgSumData(pg,lk){
-  const q=v=>parseFloat(v)||0, today=todayISO(), IL=frItemLayerMap();
+function pgSumData(pg,lk,cut){
+  const q=v=>parseFloat(v)||0, today=cut||todayISO(), IL=frItemLayerMap();
   const d=frPageLayer(pg,lk,today,today,IL);
   // ปูขึ้นผนังเป็นรายการแยก (เดินตามงานปู) — ไม่นับรวมในยอดพื้นของแผ่น
   const isCove=r=>{ const it=r.id!==null&&poItems.find(x=>String(x.id)===r.id); return !!(it&&it.src==='cove'); };
@@ -9537,6 +9537,7 @@ function renderPgSum(){
   const fl=frFloorLabel(pg), zone=getPageName(pg);
   const head=`<div class="ps-h">${prEsc(fl)}${zone&&zone!==fl?' · '+prEsc(zone):''}<small>${prEsc(L.name)}</small></div>`;
   el.style.display='';
+  if(r40Out(pg,activeLayer)){ el.innerHTML=head+'<span class="ps-no">แผ่นนี้ไม่มีงานหมวดนี้ใน BOQ (นอก BOQ)</span>'; return; }
   if(!(x.T>0)){
     el.innerHTML=head+`<span class="ps-no">ยังไม่มีปริมาณของแผ่นนี้ — ใส่ก่อนจึงจะเห็นยอดคงเหลือ</span>${x.D>0?`<span>ระบายเสร็จแล้ว <b style="color:var(--text)">${f(x.D)}</b> ตร.ม.</span>`:''}<button onclick="openFloorQty()">📊 ปริมาณรายชั้น</button>`;
     return;
@@ -9800,7 +9801,7 @@ frPageLayer=function(pg,lk,S,E,IL){ const d=_r24PL(pg,lk,S,E,IL);
     d.rows=keep;
     if(!d.rows.some(r=>!r.acc)&&d.mks.length){ // หมวดนี้เหลือแต่ของประกอบ → ใช้พื้นที่ตามแบบของแผ่นแทน
       const q=v=>parseFloat(v)||0, A=st=>d.mks.filter(m=>frStat(m,S,E)===st).reduce((s,m)=>s+q(m.area),0);
-      d.rows.unshift({id:null,name:'พื้นที่ตามแบบของแผ่น',unit:'ตร.ม.',area:true,total:getPageArea(pg)||0,prev:A('prev'),cur:A('cur'),unknown:!(getPageArea(pg)>0)});
+      d.rows.unshift({id:null,name:'พื้นที่ตามแบบของแผ่น',unit:'ตร.ม.',area:true,total:r29SheetArea(pg)||0,prev:A('prev'),cur:A('cur'),unknown:!(r29SheetArea(pg)>0)});
     }
   }
   return d; };
@@ -9937,7 +9938,7 @@ async function printBookReport(opt){
   for(let pg=1;pg<=frSheetCount();pg++){ if(pages.includes(pg))continue;
     if(poItems.some(it=>lks.includes(IL.get(String(it.id)))&&pqGet(it,pg)>0)){ addF(pg); PD[pg]=PD[pg]||Object.assign(mkPD(pg),{layers:lks.map(lk=>frPageLayer(pg,lk,S,E,IL)).filter(d=>d.rows.length)}); } }
   floors.sort((a,b)=>Math.min(...a.pages)-Math.min(...b.pages));
-  floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>PD[pg].layers.find(d=>d.lk===g.lk)).filter(Boolean); f.cells[g.key]=frGroupCell(D,g); }); });
+  floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>PD[pg].layers.find(d=>d.lk===g.lk)).filter(Boolean), c=frGroupCell(D,g); if(!c.T&&g.key.endsWith('|a')&&f.pages.every(pg=>r40Out(pg,g.lk)))c.out=true; f.cells[g.key]=c; }); });
   const total={}; groups.forEach(g=>{ total[g.key]={P:floors.reduce((s,f)=>s+f.cells[g.key].P,0),C:floors.reduce((s,f)=>s+f.cells[g.key].C,0),
     T:g.fallback?floors.reduce((s,f)=>s+f.cells[g.key].T,0):0}; r37Total(g,total[g.key],floors,S,E); });
   const top=(k,t)=>`<div class="top"><div class="l">${logoData?`<img src="${logoData}" style="height:12mm;width:auto" alt="">`:''}<div><div class="k">${esc(k)}</div><div class="t">${esc(t)}</div><div class="s">${esc(P.name)}</div></div></div>
@@ -9966,7 +9967,7 @@ async function printBookReport(opt){
   const nt=r37FrNote(groups,total,S,E), nAcc=accTbl?accTbl.split('<tr>').length-2:0, room=nAcc?Math.max(4,9-Math.ceil(nAcc*0.7)):nt?10:12, FL=[];
   let fr=floors; while(fr.length>room){ const k=Math.min(12,Math.max(fr.length-room,Math.ceil(fr.length/2))); FL.push(fr.slice(0,k)); fr=fr.slice(k); } FL.push(fr);
   if(opt.sum)for(let ci=0;ci<groups.length;ci+=3)for(const fls of FL){ const gs=groups.slice(ci,ci+3), end=fls===fr, last=end&&ci+3>=groups.length;
-    const cell=c=>{ const T=c.T,cum=c.P+c.C,full=T>0&&cum>=T-0.01?' full':''; return `<td class="n tt">${T>0?frF(T):'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
+    const cell=c=>{ const T=c.T,cum=c.P+c.C,full=T>0&&cum>=T-0.01?' full':''; return `<td class="n tt">${T>0?frF(T):c.out?'<small>นอก BOQ</small>':'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw')+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
     out.push(`<section class="sheet">${top(RT,'ความคืบหน้าแยกตามชั้นและงาน')}
       <div class="bk-fill" style="margin-top:4mm"><table class="mx"><tr><th rowspan="2" style="width:7%">ชั้น</th>${gs.map(g=>`<th colspan="5" class="grp"><i style="background:${g.col}"></i>${esc(g.name)} (${esc(g.unit)})</th>`).join('')}</tr>
       <tr>${gs.map(()=>'<th class="sub">ทั้งหมด</th><th class="sub">ยกมา</th><th class="sub">สัปดาห์นี้</th><th class="sub">สะสม</th><th class="sub">คงเหลือ</th>').join('')}</tr>
@@ -10547,11 +10548,10 @@ function r30Render(){
   const tabs=Ls.map(x=>{ const a=r30Mks(x.key), b=a.filter(m=>r30Problems(m).length).length;
     return `<button class="r30-tab ${x.key===l.key?'on':''}" onclick="r30Tab='${x.key}';r30Page='';r30Render()"><span class="d" style="background:${x.color}"></span>${esc(x.name)} <span class="n">${a.length}</span>${b?`<span class="w">⚠ ${b}</span>`:''}</button>`; }).join('');
   let body='', lastP=null, sub=null;
-  const flushSub=()=>{ if(!sub)return; const pa=sub.pa;
-    body+=`<tr class="sub"><td colspan="2">รวม ${esc(getPageLabel(sub.p))} · ${sub.n} จุด</td><td class="n">${fmtQ(sub.a)}</td><td colspan="5">เสร็จแล้ว ${fmtQ(sub.dn)} ตร.ม. จากพื้นที่ตามแบบ ${pa?fmtQ(pa)+' ตร.ม.':'-'}${pa?` · คิดเป็นร้อยละ ${(Math.round(sub.dn/pa*1000)/10).toFixed(1)}`:''}</td></tr>`; sub=null; };
+  const flushSub=()=>{ if(!sub)return; const x=sub.x;
+    body+=`<tr class="sub"><td colspan="2">รวม ${esc(getPageLabel(sub.p))} · ${sub.n} จุด</td><td class="n">${fmtQ(sub.a)}</td><td colspan="5">${x.out?'นอก BOQ':`เสร็จแล้ว ${fmtQ(x.D)} ตร.ม. จากพื้นที่ตามแบบ ${x.T?fmtQ(x.T)+' ตร.ม.':'-'}${x.T?` · คิดเป็นร้อยละ ${(Math.round(x.D/x.T*1000)/10).toFixed(1)}`:''}`}</td></tr>`; sub=null; };
   rows.forEach(m=>{
-    if(m.page!==lastP){ flushSub(); lastP=m.page; let pa=0,dn=0; try{ pa=r38LayerArea(m.page,l.key); dn=r29DoneArea(m.page,l.key,todayISO()); }catch(_){}
-      sub={p:m.page,pa,dn,n:0,a:0};
+    if(m.page!==lastP){ flushSub(); lastP=m.page; sub={p:m.page,x:r40Sheet(m.page,l.key),n:0,a:0};
       body+=`<tr class="pg"><td colspan="8"><b>${esc(getPageLabel(m.page))}</b></td></tr>`; }
     sub.n++; sub.a+=parseFloat(m.area)||0;
     const pr=r30Problems(m), cur=mkItems(m).map(x=>String(x.id)), chips=r30Chips(l.key,m);
@@ -10878,9 +10878,8 @@ let r31ProgOpen=false;
     const r=base.apply(this,arguments);
     try{
       const box=document.getElementById('progbox'); if(!box||box.classList.contains('empty')||!box.innerHTML.trim())return r;
-      const sa=getPageArea(pageNum);
       const ls=LAYERS.filter(l=>l.key!=='plan'&&l.key!=='deliv'&&l.key!=='issue'&&markups.some(m=>m.layer===l.key));
-      const pc=ls.map(l=>{ const d=donePageLayer(pageNum,l.key); return `<span><i style="background:${l.color}"></i>${sa?fmtPct(d/sa*100):fmtQ(d)}</span>`; }).join('');
+      const pc=ls.map(l=>{ const x=r40Sheet(pageNum,l.key); return `<span><i style="background:${l.color}"></i>${x.T>0||x.out?r40Txt(x):fmtQ(x.D)}</span>`; }).join('');
       let n=0; try{ n=auditData().count||0; }catch(_){}
       const s=document.createElement('div'); s.className='r31-psum';
       s.innerHTML=`<span class="l">แผ่นนี้</span><span class="p">${pc||'<span>–</span>'}</span>${n?`<span class="w">⚠ ${n}</span>`:''}<span class="c">${r31ProgOpen?'ย่อ ▴':'ดูยอด ▾'}</span>`;
@@ -11916,10 +11915,6 @@ function r38LayerArea(pg,lk){
   try{ const t=dqGet('total'), T=parseFloat(((t&&t.pq)||{})[pg])||0; if(!(T>F))return F;
     const s=r23MainItems(lk,pg).reduce((a,it)=>a+(parseFloat(pqGet(it,pg))||0),0); return R20_R2(Math.max(F,Math.min(s,T))); }catch(_){ return F; }
 }
-function r38CoveNote(sheets,PL){
-  const a=[]; PL.forEach(l=>sheets.forEach(pg=>{ const f=r29SheetArea(pg), x=r38LayerArea(pg,l.key); if(x-f>0.05)a.push(`${getPageLabel(pg)} ${l.name} ${fmtQ(x)} ตร.ม.`); }));
-  return a.length?` · แผ่นที่รายการ BOQ รวมขึ้นผนังไว้แล้ว คิดร้อยละจากพื้นที่รวมขึ้นผนัง: ${a.map(prEsc).join(', ')}`:'';
-}
 
 </script>
 <script>
@@ -12139,6 +12134,30 @@ pqGuessSrc=(function(prev){ return function(it){
 { const b=buildProjectData; buildProjectData=function(){ const d=b.apply(this,arguments); if(xlRows)d.xlRows=xlRows; return d; };
   const a=applyProjectData; applyProjectData=async function(d){ xlRows=(d&&d.xlRows)?JSON.parse(JSON.stringify(d.xlRows)):null; return a.apply(this,arguments); }; }
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.x39t{border-collapse:collapse;width:100%;font-size:13px}.x39t th,.x39t td{border:1px solid var(--border);padding:5px 8px;text-align:left}.x39t th{position:sticky;top:0;background:var(--bg3)}.x39t .n{text-align:right;white-space:nowrap}#pqOverlay .mkpop-btns{flex-wrap:wrap}#pqOverlay .mkpop-btns button{min-width:130px}'}));
+
+</script>
+<script>
+// ===== rev 40: ร้อยละใช้ฐานเดียวกันทุกหน้า =====
+// ร้อยละรายแผ่น = งานที่อยู่ใน BOQ ของแผ่นนั้น · ร้อยละแถวรวม = ปริมาณตาม BOQ
+function r40Out(pg,lk){ // แผ่นที่มีพื้นที่ในแบบ แต่ไม่มีงานหมวดนี้ใน BOQ
+  const its=layerItems(lk); return its.length>0&&r29SheetArea(pg)>0&&its.every(pqHas)&&!its.some(it=>pqGet(it,pg)>0);
+}
+function r40Sheet(pg,lk,cut){ // {T ทั้งหมด, D เสร็จแล้ว, out}
+  if(r40Out(pg,lk))return {T:0,D:r29DoneArea(pg,lk,cut||todayISO()),out:true};
+  const x=pgSumData(pg,lk,cut); if(x.basis==='boq'&&x.T>0)return x;
+  return {T:r38LayerArea(pg,lk),D:r29DoneArea(pg,lk,cut||todayISO())};
+}
+function r40Txt(x){ return x.out?'นอก BOQ':x.T>0?fmtPct(x.D/x.T*100):'-'; }
+function r40Note(sheets,PL,cut){ // แผ่นที่ฐานร้อยละไม่เท่ากับช่อง "พื้นที่ตามแบบ"
+  const a=[]; PL.forEach(l=>sheets.forEach(pg=>{ const x=r40Sheet(pg,l.key,cut); if(x.D>0&&x.T>0&&Math.abs(x.T-r29SheetArea(pg))>0.05)a.push(`${getPageLabel(pg)} ${l.name} ${fmtQ(R20_R2(x.T))} ตร.ม.`); }));
+  return a.length?` · แผ่นที่งานใน BOQ ไม่เท่ากับพื้นที่ตามแบบ คิดร้อยละจากงานใน BOQ: ${a.map(prEsc).join(', ')}`:'';
+}
+function r40SumRow(g,D,hasPrev){ // แถวรวมของหมวดที่มีรายการพื้นที่มากกว่า 1 รายการ — ฐานเดียวกับหน้าแรก
+  const ids=new Set(layerItems(g.l.key).map(i=>String(i.id))), R=g.rows.filter(r=>ids.has(String(r.it.id))); if(R.length<2)return '';
+  const lp=r29BoqLP(g.l.key,D.cut); if(lp.basis!=='boq'||lp.pct==null)return '';
+  const s=k=>fmtQ(R20_R2(R.reduce((a,r)=>a+(r[k]||0),0)));
+  return `<tr class="sum"><td></td><td>รวม${prEsc(g.l.name)} (ไม่รวมขึ้นผนัง)</td><td class="c">ตร.ม.</td><td class="n">${fmtQ(lp.base)}</td>${hasPrev?`<td class="n">${s('accPrev')}</td><td class="n">${s('add')}</td>`:''}<td class="n">${s('acc')}</td><td class="n">${s('remain')}</td><td class="n">${fmtPct(lp.pct)}</td></tr>`;
+}
 
 </script>
 </body>
