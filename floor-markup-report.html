@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 42</title>
+<title>Floor Markup Report · rev 43</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 42</span>
+    Markup Report <span class="rev-tag">rev 43</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -871,7 +871,7 @@ input.ro{opacity:.75;pointer-events:none}
     <!-- LAYER TABS -->
     <div class="layer-bar" id="layerBar"></div>
 
-    <div class="multi-hint" id="multiHint" style="display:none">⬡ กำลังวาดพื้นที่เพิ่มให้ <b id="multiHintN"></b> — วาดกรอบบนแบบได้เลย<button onclick="cancelMulti()">ยกเลิก</button></div>
+    <div class="multi-hint" id="multiHint" style="display:none">⬡ กำลังเพิ่มห้องให้งาน <b id="multiHintN"></b> — ลากกรอบห้องถัดไปได้เลย<button onclick="cancelMulti()">ยกเลิก</button></div>
 
     <div class="cwrap" id="cwrap">
       <div class="ph" id="ph">
@@ -1410,7 +1410,7 @@ function setMulti(v){
     el.style.display='flex';
   }else el.style.display='none';
 }
-function cancelMulti(){setMulti(null);}
+function cancelMulti(){ const m=markups.find(x=>x.id===multiTarget); setMulti(null); if(m&&!(parseFloat(m.area)>0)&&m.page===pageNum)openMkPopup(m.id); }   // ยกเลิกลากห้องเพิ่ม แต่ยังไม่ได้ใส่พื้นที่ → กลับไปกรอกให้จบ
 // ประเภทงานล็อกตามชั้นงานที่ markup — เปลี่ยนไม่ได้
 function layerZone(layerKey){
   if(layerKey==='plan')return 'แผนงาน (คาดการณ์)';
@@ -1837,7 +1837,7 @@ function setTool(t,el){
 }
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&polyPts.length)cancelPolygon();
-  if(e.key==='Escape'&&multiTarget){setMulti(null);}
+  if(e.key==='Escape'&&multiTarget&&popId==null)cancelMulti();
   if(e.key==='Escape'&&(measDraft||calibrating)){measDraft=null;calibrating=false;calibPts=[];redraw();}
   if(e.key==='Enter'&&tool==='poly'&&polyPts.length>=3)finishPolygon();
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
@@ -3701,12 +3701,12 @@ function drawMarkupShape(ctx,m,idx,opt){
       corners.push([s.points[0].x,s.points[0].y]);
     }
   });
-  const lk=inv*(opt.k||1), bb=mkShapesBBox(shapes);
+  const lk=inv*(opt.k||1), bbs=shapes.map(s=>mkShapesBBox([s]));
   if(opt.collect){ // ตอนพิมพ์: เก็บตำแหน่งป้ายไว้วางทีหลังแบบไม่ทับกัน (แปลงเป็นพิกัดจริงของผืนวาด)
     const t=v=>v*sf;
-    opt.collect.push({m,idx,k:lk*sf,bb:bb&&{x1:t(bb.x1),y1:t(bb.y1),x2:t(bb.x2),y2:t(bb.y2),cx:t(bb.cx),cy:t(bb.cy),w:t(bb.w),h:t(bb.h)},corners:corners.map(([x,y])=>[t(x),t(y)])});
+    shapes.forEach((s,i)=>{ const bb=bbs[i], c=corners[i]; opt.collect.push({m,idx,s,k:lk*sf,bb:bb&&{x1:t(bb.x1),y1:t(bb.y1),x2:t(bb.x2),y2:t(bb.y2),cx:t(bb.cx),cy:t(bb.cy),w:t(bb.w),h:t(bb.h)},corners:c?[[t(c[0]),t(c[1])]]:[]}); });
   }else{
-    mkDateChip(ctx,m,bb,lk);
+    bbs.forEach(bb=>mkDateChip(ctx,m,bb,lk));
     corners.forEach(([x,y])=>mkNumberBadge(ctx,m,idx,x,y,lk)); // ทุกพื้นที่ของกลุ่มมีเลขเดียวกันกำกับ
   }
   ctx.restore();
@@ -6491,7 +6491,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 42';
+const APP_REV='rev 43';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -9575,10 +9575,10 @@ function r23MainItems(lk,pg){
   const quick=document.getElementById('mkPopQuick'), dateRow=document.getElementById('mkPopStart').closest('.mkpop-row'), itemFld=document.getElementById('mkPopItemFld'), issue=document.getElementById('mkPopIssue');
   const main=document.createElement('div'); main.id='r23Main'; main.className='r23-main';
   main.innerHTML='<div class="r23-link" id="r23Link"></div>'
-    +'<div class="r23-date"><span id="r23DateLbl">เสร็จวันที่</span><input type="date" id="r23Date" onchange="r23DateChange(this.value)"></div>'
+    +'<div class="r43-d"><label>วันเริ่ม<input type="date" id="r43S" onchange="r43Date(this)"></label><label>วันเสร็จ<input type="date" id="r23Date" onchange="r43Date(this)"></label></div>'
     +'<div class="r23-err" id="r23Err"></div>'
-    +'<button type="button" class="r23-go" id="r23Go" onclick="r23Done(true)">✔ เสร็จ ระบายห้องต่อไป</button>'
-    +'<div class="r23-row" id="r23Row"><button type="button" id="r23End" onclick="r23Done(false)">✔ เสร็จ จบรอบนี้</button><button type="button" onclick="mkPopAddPhoto()">📷 แนบรูปภาพ<span id="r23PhN"></span></button></div>';
+    +'<button type="button" class="r23-go" id="r23Go" onclick="r23Done()">✔ จบห้องนี้</button>'
+    +'<div class="r23-row" id="r23Row"><button type="button" id="r23End" onclick="r43More()">➕ เพิ่มห้อง ช่วงวันเดียวกัน</button><button type="button" onclick="mkPopAddPhoto()">📷 แนบรูปภาพ<span id="r23PhN"></span></button></div>';
   const moreT=document.createElement('button'); moreT.type='button'; moreT.className='r23-more-t'; moreT.id='r23MoreT'; moreT.textContent='ตัวเลือกเพิ่ม ▾';
   moreT.onclick=()=>{ const p=document.querySelector('#mkPopOverlay .mkpop'); const on=p.classList.toggle('more-open'); moreT.textContent='ตัวเลือกเพิ่ม '+(on?'▴':'▾'); };
   const more=document.createElement('div'); more.id='r23More';
@@ -9591,7 +9591,22 @@ function r23MainItems(lk,pg){
   document.getElementById('mkPopArea').addEventListener('input',()=>{ const e=document.getElementById('r23Err'); if(e)e.textContent=''; });
 })();
 let r23IsNew=false;
-function r23DateChange(v){ if(r23IsNew&&v)qsSetDate(v); }
+let r43Touch=false;   // แก้วันเริ่มเองแล้ว
+function r43Date(el){ // วันเริ่ม/วันเสร็จในหน้าต่าง → ช่องที่ใช้บันทึกจริง
+  const S=document.getElementById('r43S'), E=document.getElementById('r23Date'), err=document.getElementById('r23Err');
+  if(el===S)r43Touch=true; else{ if(r23IsNew&&E.value)qsSetDate(E.value); if(!r43Touch&&E.value&&S.value>E.value)S.value=E.value; }   // เลือกวันเสร็จย้อนหลัง วันเริ่มที่ยังไม่ได้แตะตามไป
+  document.getElementById('mkPopStart').value=S.value; document.getElementById('mkPopEnd').value=E.value;
+  err.textContent=S.value&&E.value&&S.value>E.value?'วันเริ่มอยู่หลังวันเสร็จ — แก้วันที่ก่อน':'';
+}
+function r43Dates(){ // ใส่วันที่ลงช่องที่ใช้บันทึก · false = วันที่ยังผิด
+  const S=document.getElementById('r43S'), E=document.getElementById('r23Date'), e=E.value||todayISO(), s=S.value||e;
+  if(s>e){ document.getElementById('r23Err').textContent='วันเริ่มอยู่หลังวันเสร็จ — แก้วันที่ก่อน'; return false; }
+  document.getElementById('mkPopStart').value=s; document.getElementById('mkPopEnd').value=e; if(r23IsNew)qsSetDate(e); return true;
+}
+function r43More(){ // ลากห้องถัดไปในงานเดิม (พื้นที่ใส่เป็นยอดรวมตอนจบ จึงยังไม่บังคับ)
+  if(Date.now()-mkPopOpenT<450||!markups.some(x=>x.id===popId)||!r43Dates())return;
+  const id=popId; mkPopAddArea(); selId=id; redraw(); try{Autosave.mark();}catch(_){}
+}
 function r23Toast(t){ try{ document.querySelectorAll('.r23-toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='r23-toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }catch(_){} }
 const _r23Open=openMkPopup;
 openMkPopup=function(id){
@@ -9620,32 +9635,27 @@ openMkPopup=function(id){
       link.innerHTML=mains.length>1?'แท็บนี้มีหลายรายการ — ติ๊กรายการของห้องนี้ด้านบน (เครื่องมือจำตัวล่าสุดให้)':(poItems.length?'<span style="color:#e8a33a">แท็บนี้ยังไม่มีรายการ BOQ ของแผ่นนี้ — พื้นที่จะนับเทียบพื้นที่ตามแบบของแผ่น</span>':'');
     }
     // วันที่ + ปุ่ม: จุดใหม่ = เสร็จแล้วไปต่อ · จุดที่มีวันเสร็จแล้ว = บันทึกการแก้ไข
-    const dIn=document.getElementById('r23Date'), go=document.getElementById('r23Go'), end=document.getElementById('r23End'), row=document.getElementById('r23Row');
+    const dIn=document.getElementById('r23Date');
     if(!qsDate)qsDate=todayISO();
-    dIn.value=m.end||qsDate;
+    r43Touch=!!m.start; dIn.value=m.end||qsDate; document.getElementById('r43S').value=m.start||dIn.value;
+    const n43=1+(m.extraShapes||[]).length; if(n43>1)document.getElementById('mkPopArea').parentNode.querySelector('label').textContent=`พื้นที่รวม ${n43} ห้อง (ตร.ม.)`;
     document.getElementById('r23Err').textContent='';
-    if(m.end){ go.textContent='✔ บันทึก'; go.onclick=()=>r23Done(false); end.style.display='none'; row.classList.add('one'); }
-    else{ go.textContent='✔ เสร็จ ระบายห้องต่อไป'; go.onclick=()=>r23Done(true); end.style.display=''; row.classList.remove('one'); }
     const n=(m.photos||[]).length; document.getElementById('r23PhN').textContent=n?` (${n})`:'';
     mkPopUpdateRemains();
   }catch(e){ console.warn('rev23 popup',e); }
 };
-function r23Done(next){
+function r23Done(){
   if(Date.now()-mkPopOpenT<450)return;
   const m=markups.find(x=>x.id===popId); if(!m)return;
   const a=parseFloat(document.getElementById('mkPopArea').value), err=document.getElementById('r23Err');
   if(!(a>0)){ err.textContent='ใส่พื้นที่ (ตร.ม.) ก่อน'; try{document.getElementById('mkPopArea').focus();}catch(_){} return; }
   const mains=r23MainItems(m.layer,m.page), any=[...document.querySelectorAll('#mkPopItems .po-row input[type=checkbox]')].some(c=>c.checked);
   if(mains.length>1&&!any){ err.textContent='ติ๊กรายการของห้องนี้ก่อน'; return; }
-  const d=document.getElementById('r23Date').value||todayISO();
-  const S=document.getElementById('mkPopStart'), E=document.getElementById('mkPopEnd');
-  E.value=d; if(!S.value||S.value>d)S.value=d;
-  if(r23IsNew)qsSetDate(d);
+  if(!r43Dates())return;
   const room=(document.getElementById('mkPopNote').value||'').trim();
   mkPopOpenT=0; saveMkPopup();
   try{Autosave.mark();}catch(_){}
-  if(next){ try{setToolSilent('poly');}catch(_){} r23Toast(`บันทึก${room?' "'+room+'"':''} ${fmtQ(a)} ตร.ม. แล้ว — ระบายห้องถัดไปได้เลย`); }
-  else{ try{ if(document.body.classList.contains('side-hidden')&&typeof toggleSide==='function')toggleSide(); }catch(_){} r23Toast('บันทึกแล้ว — รายการทั้งหมดอยู่ที่แถบข้อมูลด้านข้าง'); }
+  r23Toast(`บันทึก${room?' "'+room+'"':''} ${fmtQ(a)} ตร.ม. แล้ว`);
 }
 // ④ ลงวันเสร็จทีเดียวหลายจุด (ตัวเลือก — ต้องกดเรียกเอง)
 function bulkEndTargets(scope,lay){
@@ -10988,8 +10998,8 @@ function r32TitleCut(c){ // เส้นตั้งขอบซ้ายขอ�
   t.width=t.height=0;
   return best==null?null:best/s;
 }
-function r32Pt(m,W){ // จุดในกรอบหลักที่ห่างขอบมากที่สุด (พิกัดของภาพกว้าง W)
-  const s=m.shape; if(!s)return null; const f=W/(m.canvasW||W);
+function r32Pt(m,W,s){ // จุดในกรอบหลักที่ห่างขอบมากที่สุด (พิกัดของภาพกว้าง W)
+  s=s||m.shape; if(!s)return null; const f=W/(m.canvasW||W);
   let P=s.type==='rect'?[{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}]:(s.points||[]);
   P=P.map(p=>({x:p.x*f,y:p.y*f})); if(P.length<3)return null;
   const xs=P.map(p=>p.x),ys=P.map(p=>p.y),x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
@@ -11028,7 +11038,7 @@ async function r32SheetImage(pg,mks,scale){
   const inShape=R=>boxes.some(b=>R.X<b.x2&&R.X+R.w>b.x1&&R.Y<b.y2&&R.Y+R.h>b.y1);
   const inCanvas=R=>R.X>=4&&R.Y>=4&&R.X+R.w<=XW-4&&R.Y+R.h<=HH-4;
   // 1) เลขจุดกลางกรอบ
-  const items=lab.map(L=>{ const p=r32Pt(L.m,W)||{x:L.bb.cx,y:L.bb.cy}; const k=L.k; x.font=`700 ${10*k}px Sarabun`;
+  const items=lab.map(L=>{ const p=r32Pt(L.m,W,L.s)||{x:L.bb.cx,y:L.bb.cy}; const k=L.k; x.font=`700 ${10*k}px Sarabun`;
     const r=9*k, hw=Math.max(r,x.measureText(String(L.idx)).width/2+5*k); const B={X:p.x-hw,Y:p.y-r,w:hw*2,h:r*2};
     for(let i=0;i<8&&hit(B);i++)B.Y+=B.h+2*k; placed.push(B); return {L,B,cx:B.X+hw,cy:B.Y+r,k}; });
   // 2) ป้ายวันที่: ใต้เลขจุดถ้าว่าง ไม่งั้นย้ายออกไปที่ว่างนอกกรอบ + เส้นชี้
@@ -12224,7 +12234,6 @@ let coveMode='', r42Look=true;
 .layer-tab.active{border:2px solid var(--lyr-color)!important}
 .layer-bar{padding:3px;gap:3px}
 .ctools .pill[data-tool="pen"]:not(.active),.ctools .pill[data-tool="highlight"]:not(.active){display:none}
-#pqOverlay .mkpop:not(.r35sized){max-width:min(1440px,97vw)!important}
 .q42h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-size:15px;color:var(--text)}
 .q42h h3{margin:0;font-size:18px}
 .q42w{overflow:auto;border:1px solid var(--border2);border-radius:8px;max-height:58vh}
@@ -12277,6 +12286,25 @@ let coveMode='', r42Look=true;
 #r42Ed[hidden]{display:none}
 #r42Ed button{font:inherit;font-weight:700;min-height:40px;padding:0 16px;border:0;border-radius:8px;background:#f4a726;color:#111;cursor:pointer}
 `; document.head.appendChild(st);
+  st.textContent+=`.r43-d{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.r43-d label{font-size:14px;color:var(--text2);display:flex;flex-direction:column;gap:4px}.r43-d input{width:100%;font-size:16px;padding:8px 9px}
+.mkpop.simple #r23More .mkpop-row,.mkpop.simple .mkpop-add{display:none}.r23-row{grid-template-columns:1.5fr 1fr!important}
+#pqOverlay{padding:8px!important}
+#pqOverlay .mkpop{display:flex;flex-direction:column}
+#pqOverlay .mkpop:not(.r35sized){max-width:none!important;width:100%!important;height:calc(100vh - 16px)!important;height:calc(100dvh - 16px)!important;max-height:none!important}
+#pqOverlay .mkpop-head{padding-top:7px;padding-bottom:7px}
+#pqOverlay .mkpop-body{flex:1;min-height:0;max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;padding-top:10px;padding-bottom:8px}
+#pqOverlay .mkpop-body>*{flex-shrink:0}
+#pqOverlay .mkpop-btns{padding-top:4px;padding-bottom:8px}#pqOverlay .mkpop-btns button{padding-top:7px;padding-bottom:7px}
+#pqBody .r28-rev,.r43m{max-height:26vh;overflow:auto}.r43m{margin:0 0 9px;color:var(--green)}
+#pqBody .q42w{flex:0 1 auto;min-height:120px;max-height:none}
+.q42{--r35nm:430px}@media(max-width:1500px){.q42{--r35nm:250px}}
+.q42 th,.q42 td{padding:6px 9px;border-right:1px solid var(--border)}.q42 thead th{vertical-align:middle}.q42 select{min-height:34px}
+.q42 td:has(input){padding:3px 5px;background:var(--bg)}
+.q42 td input{width:78px;background:transparent;border-color:transparent;padding:5px 4px;appearance:textfield;-moz-appearance:textfield}
+.q42 td input::-webkit-inner-spin-button{display:none}.q42 td input:hover,.q42 td input:focus{border-color:var(--accent);outline:0}
+.r43t{font:inherit;font-size:16px;font-weight:700;min-height:42px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text2);cursor:pointer}.r43t.on{color:var(--accent);border-color:var(--accent)}
+.r43i{border:0;background:none;color:var(--accent);cursor:pointer;font-size:16px;min-width:30px;min-height:30px}.r43w{border-color:#e8a33a}
+`;
   if(!R27_TAB)document.head.appendChild(Object.assign(document.createElement('style'),{textContent:':root{--text2:#d6dcea}'})).after(document.getElementById('r32theme'));   // ตัวหนังสือสีเทาเข้มขึ้น (โหมดเทายังใช้สีของตัวเอง)
 })();
 
@@ -12341,7 +12369,7 @@ function r42AskCove(){
 }
 poApplyParsed=(function(prev){ return function(){ const n=poItems.length, r=prev.apply(this,arguments); if(poItems.length>n&&!coveMode)r42AskCove(); return r; }; })(poApplyParsed);
 openMkPopup=(function(prev){ return function(id){ const r=prev.apply(this,arguments);
-  try{ const m=markups.find(x=>x.id===id); if(coveMode==='in'&&m&&r19Valid(m.layer)&&r23MainItems(m.layer,m.page).some(r42In))document.getElementById('mkPopArea').parentNode.querySelector('label').textContent='พื้นที่รวมขึ้นผนัง (ตร.ม.)'; }catch(_){}
+  try{ const m=markups.find(x=>x.id===id); if(coveMode==='in'&&m&&r19Valid(m.layer)&&r23MainItems(m.layer,m.page).some(r42In))document.getElementById('mkPopArea').parentNode.querySelector('label').textContent='พื้นที่รวมขึ้นผนัง'+(m.extraShapes&&m.extraShapes.length?` ${1+m.extraShapes.length} ห้อง`:'')+' (ตร.ม.)'; }catch(_){}
   return r; }; })(openMkPopup);
 
 // ── 2: ปริมาณรายชั้น ──
@@ -12361,6 +12389,7 @@ function r42Opts(it){
     +g('แยกตามเลขพื้น',fit.filter(d=>/^(no|nocove):/.test(d.id)))+g('แยกตามวัสดุ',fit.filter(d=>/^mat:/.test(d.id)))+`<option value="" ${it.src?'':'selected'}>กรอกเอง</option>`;
 }
 let r42Sub1=false;
+let r43Tab='boq', r43Warn='', r43Rev=false;
 renderFloorQty=function(){
   try{ r35AutoSrc(); r42Len(); pqSyncSrc(); }catch(_){}
   const esc=prEsc, q=s=>esc(s).replace(/"/g,'&quot;'), cols=pqCols(), n=frSheetCount(), IL=frItemLayerMap(), body=document.getElementById('pqBody'); if(!body)return;
@@ -12368,11 +12397,11 @@ renderFloorQty=function(){
   const num=v=>v?fmtQ(v):'–', cg='<span class="r35cg" title="ลากเพื่อปรับความกว้าง"></span>'; let nW=0;
   const rows=poItems.map((it,i)=>{
     const d=it.src?dqGet(it.src):null, s=pqSum(it), Q=parseFloat(it.qty)||0, df=R20_R2(s-Q), bad=s>0&&Q>0&&Math.abs(df)>Math.max(.5,Q*.005), w=r35ItemWarn(it,!!d&&pqUnitKind(d.unit)!==pqUnitKind(it.unit)); if(w)nW++;
-    return `<tr><th scope="row" class="nm">${i+1}. ${esc(it.name)||'-'}${w?`<span class="w">⚠ ${w}</span>`:''}</th>
+    return `<tr><th scope="row" class="nm">${i+1}. ${esc(it.name)||'-'}${w&&r43Warn===String(it.id)?`<span class="w">${w}</span>`:''}</th>
       <td><select aria-label="นับงานจาก" onchange="pqSetLayer('${it.id}',this.value)">${LAYERS.map(l=>`<option value="${l.key}" ${IL.get(String(it.id))===l.key?'selected':''}>${esc(l.name)}</option>`).join('')}</select></td>
       <td><select aria-label="ใช้พื้นที่" onchange="pqSetSrc('${it.id}',this.value)">${r42Opts(it)}</select></td>
       <td>${esc(it.unit||'')}</td><td class="t">${num(s)}</td><td>${num(Q)}</td>
-      <td class="${!s||!Q?'':bad?'bad':'ok'}">${!s||!Q?'–':!bad?'ตรงกัน':(df>0?'แบบเกิน ':'แบบขาด ')+fmtQ(Math.abs(df))}</td>${
+      <td class="${!s||!Q?'':bad?'bad':'ok'}">${!s||!Q?'–':!bad?'ตรงกัน':(df>0?'แบบเกิน ':'แบบขาด ')+fmtQ(Math.abs(df))}${w?` <button class="r43i" title="ดูว่าควรตรวจอะไร" aria-label="ดูคำเตือน" onclick="r43Warn=r43Warn==='${it.id}'?'':'${it.id}';renderFloorQty()">⚠</button>`:''}</td>${
       cols.map(pg=>it.src?`<td>${num(pqGet(it,pg))}</td>`:`<td><input type="number" step="0.01" min="0" value="${pqGet(it,pg)||''}" onchange="pqEdit('${it.id}',${pg},this.value)"></td>`).join('')}</tr>`; }).join('');
   const top=drawQty.filter(d=>!r42Sub(d)).sort((a,b)=>{ const r=d=>{ const i=R42_ORD.indexOf(d.id); return i<0?99:i; }; return r(a)-r(b); }), sub=drawQty.filter(r42Sub);
   const ref=(d,i)=>`<tr><th scope="row" class="nm">${i!=null?i+1+'. ':''}${esc(r42Name(d))}${d.auto?'':' <small>(แก้เอง)</small>'}</th><td>${esc(d.unit)}</td><td class="t">${num(dqSum(d))}</td>${
@@ -12380,19 +12409,19 @@ renderFloorQty=function(){
   const h2=t=>`<thead><tr><th class="nm">${t}${cg}</th><th>หน่วย</th><th>รวมทุกชั้น</th>${cols.map(pg=>`<th>แผ่น ${pg}<br>${esc(frFloorLabel(pg))}</th>`).join('')}<th></th></tr></thead>`;
   const rest=Array.from({length:n},(_,i)=>i+1).filter(p=>!cols.includes(p));
   document.getElementById('pqCount').textContent=`${poItems.length} รายการ BOQ · ${cols.length} แผ่น${nW?` · ต้องตรวจ ${nW} รายการ`:''}`;
-  body.innerHTML=`<div class="q42h"><span>ขึ้นผนัง: <b>${R42_COVE[coveMode]||'ยังไม่ได้เลือกวิธีคิด'}</b></span><button class="q42b" onclick="r42AskCove()">${coveMode?'เปลี่ยน':'เลือก'}</button><button class="q42b" onclick="closeFloorQty();openPoManager()">📋 เพิ่ม / ลบ / แก้รายการ BOQ</button></div>
-    ${pqMsg?`<div class="sc-note" style="margin:0 0 9px;color:var(--green)">${pqMsg}</div>`:''}${r28ReviewHTML()}
-    <div class="q42w"><table class="q42"><thead><tr><th class="nm">รายการใน BOQ${cg}</th><th class="l" style="min-width:215px">นับงานจาก</th><th class="l" style="min-width:250px">ใช้พื้นที่</th><th>หน่วย</th><th>รวมทุกชั้น</th><th>ตาม BOQ</th><th>ต่าง</th>${cols.map(pg=>`<th>แผ่น ${pg}
-      <input type="text" placeholder="ชั้น" title="ชั้นของแผ่นนี้" value="${q(pageFloors[pg]||'')}" onchange="pqFloorEdit(${pg},this.value)"><input type="text" placeholder="โซน (ถ้ามี)" title="โซน / ส่วน" value="${q(getPageName(pg))}" onchange="pqZoneEdit(${pg},this.value)"></th>`).join('')}</tr></thead>
-      <tbody>${rows||`<tr><td class="l" colspan="${cols.length+7}">ยังไม่มีรายการ BOQ — กดปุ่ม 📋 ด้านบนเพื่อดึงจากใบเสนอราคาหรือเพิ่มเอง</td></tr>`}</tbody></table></div>
-    <div class="sc-note" style="margin:8px 0 18px;font-size:14px">แบบเกิน BOQ ได้ ทำครบตาม BOQ เมื่อไรก็ขึ้น 100% ส่วนที่เกินบอกเป็นหมายเหตุ</div>
-    <div class="q42h"><h3>ตัวเลขที่อ่านจากแบบ</h3>${sub.length?`<button class="q42b" style="margin-left:auto" aria-pressed="${r42Sub1}" onclick="r42Sub1=!r42Sub1;renderFloorQty()">${r42Sub1?'ซ่อนแยกตามเลขพื้น':`ดูแยกตามเลขพื้น (${sub.length})`}</button>`:''}<button class="q42b" onclick="dqAdd()">➕ เพิ่มแถวเอง</button></div>
-    <div class="q42w"><table class="q42">${h2('ยอดรวมของแต่ละแผ่น')}<tbody>${top.map(ref).join('')||`<tr><td class="l" colspan="${cols.length+4}">ยังไม่มี — กด "อ่านตัวเลขจากแบบ" ด้านล่าง</td></tr>`}
-      <tr><th scope="row" class="nm" style="font-weight:400">พื้นที่ของแผ่นที่กรอกเอง <small>(ใช้เมื่อหมวดงานยังไม่มี BOQ)</small></th><td>ตร.ม.</td><td class="t">${num(getSheetsSum())}</td>${cols.map(pg=>`<td><input type="number" step="0.01" min="0" value="${pageAreas[pg]||''}" onchange="pqAreaEdit(${pg},this.value)"></td>`).join('')}<td></td></tr></tbody></table></div>
-    ${r42Sub1&&sub.length?`<div class="q42w" style="margin-top:12px"><table class="q42">${h2('แยกตามเลขพื้น')}<tbody>${sub.map(d=>ref(d)).join('')}</tbody></table></div>`:''}
-    ${rest.length?`<div class="sc-note">เพิ่มคอลัมน์แผ่นอื่น: <select style="width:auto;padding:4px 6px" onchange="pqAddCol(this.value)"><option value="">เลือกแผ่น…</option>${rest.map(p=>`<option value="${p}">แผ่น ${p}${getPageName(p)?' — '+esc(getPageName(p)):''}</option>`).join('')}</select></div>`:''}`;
+  const rev=r28ReviewHTML(), nr=(rev.match(/<li>/g)||[]).length, boq=r43Tab==='boq', tb=(k,s)=>`<button class="r43t ${r43Tab===k?'on':''}" aria-pressed="${r43Tab===k}" onclick="r43Tab='${k}';renderFloorQty()">${s}</button>`;
+  body.innerHTML=`<div class="q42h">${tb('boq',`รายการ BOQ (${poItems.length})`)}${tb('draw','ตัวเลขจากแบบ')}${nr?`<button class="q42b r43w" aria-expanded="${r43Rev}" onclick="r43Rev=!r43Rev;renderFloorQty()">⚠ ควรตรวจ ${nr} เรื่อง ${r43Rev?'▴':'▾'}</button>`:''}
+      <span style="margin-left:auto">ขึ้นผนัง: <b>${R42_COVE[coveMode]||'ยังไม่ได้เลือก'}</b></span><button class="q42b" onclick="r42AskCove()">${coveMode?'เปลี่ยน':'เลือก'}</button>
+      ${boq?'<button class="q42b" onclick="closeFloorQty();openPoManager()">📋 แก้รายการ BOQ</button>':`${sub.length?`<button class="q42b" aria-pressed="${r42Sub1}" onclick="r42Sub1=!r42Sub1;renderFloorQty()">${r42Sub1?'ซ่อนแยกตามเลขพื้น':`ดูแยกตามเลขพื้น (${sub.length})`}</button>`:''}<button class="q42b" onclick="dqAdd()">➕ เพิ่มแถวเอง</button>`}
+      ${rest.length?`<select class="q42b" aria-label="เพิ่มคอลัมน์แผ่นอื่น" onchange="pqAddCol(this.value)"><option value="">➕ แผ่นอื่น…</option>${rest.map(p=>`<option value="${p}">แผ่น ${p}${getPageName(p)?' — '+esc(getPageName(p)):''}</option>`).join('')}</select>`:''}</div>
+    ${pqMsg?`<div class="sc-note r43m">${pqMsg}</div>`:''}${r43Rev?rev:''}
+    <div class="q42w">${boq?`<table class="q42"><thead><tr><th class="nm">รายการใน BOQ${cg}</th><th class="l" style="min-width:205px">นับงานจาก</th><th class="l" style="min-width:225px">ใช้พื้นที่</th><th>หน่วย</th><th>รวมทุกชั้น</th><th>ตาม BOQ</th><th>ต่าง</th>${cols.map(pg=>`<th>แผ่น ${pg}<br>${esc(frFloorLabel(pg))}</th>`).join('')}</tr></thead>
+      <tbody>${rows||`<tr><td class="l" colspan="${cols.length+7}">ยังไม่มีรายการ BOQ — กดปุ่ม 📋 ด้านบนเพื่อดึงจากใบเสนอราคาหรือเพิ่มเอง</td></tr>`}</tbody></table>`
+      :`<table class="q42">${h2('ยอดรวมของแต่ละแผ่น')}<tbody>${top.map(ref).join('')||`<tr><td class="l" colspan="${cols.length+4}">ยังไม่มี — กด "อ่านตัวเลขจากแบบ" ด้านล่าง</td></tr>`}
+      <tr title="ใช้เมื่อหมวดงานยังไม่มี BOQ"><th scope="row" class="nm" style="font-weight:400">พื้นที่ของแผ่นที่กรอกเอง</th><td>ตร.ม.</td><td class="t">${num(getSheetsSum())}</td>${cols.map(pg=>`<td><input type="number" step="0.01" min="0" value="${pageAreas[pg]||''}" onchange="pqAreaEdit(${pg},this.value)"></td>`).join('')}<td></td></tr>
+      ${r42Sub1?sub.map(d=>ref(d)).join(''):''}</tbody></table>`}</div>`;
   body.querySelectorAll('.q42w').forEach((w,i)=>{ const t=w.firstElementChild, g=t.querySelector('.r35cg'); if(nmW)t.style.setProperty('--r35nm',nmW); if(g)r35ColDrag(g,g.parentNode,'รายการ',t);
-    if(keep[i]){ w.scrollLeft=keep[i][0]; w.scrollTop=keep[i][1]; } r31AddHBar(w); });
+    if(keep[i]){ w.scrollLeft=keep[i][0]; w.scrollTop=keep[i][1]; } if(R27_TAB)r31AddHBar(w); });
 };
 
 // ── 3: สารบัญจุดงาน ──
