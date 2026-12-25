@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 45</title>
+<title>Floor Markup Report · rev 46</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 45</span>
+    Markup Report <span class="rev-tag">rev 46</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -3892,7 +3892,7 @@ function renderList(){
           <option selected>${layerZone(m.layer)}</option>
         </select>
       </div>
-      ${(()=>{const cur0=mkItems(m).map(x=>x.id);
+      ${isIssueMk(m)?r46IssueFld(m):(()=>{const cur0=mkItems(m).map(x=>x.id);
         const vis=poItems.filter(it=>poItemsForPage(m.page).some(v=>v.id===it.id)||cur0.includes(String(it.id)));
         return vis.length?`<div class="mk-fld">
         <label>รายการ PO <span style="font-weight:400;color:var(--text2)">(เฉพาะ BOQ ที่ผูกกับแผ่นนี้ · 🔒 ล็อกตามพื้นที่บนแบบ)</span></label>
@@ -3914,8 +3914,8 @@ function renderList(){
         <div><label>พื้นที่ (ตร.ม.)</label><input type="number" placeholder="0" value="${m.area}" onchange="updMk(${m.id},'area',this.value)" onclick="event.stopPropagation()"></div>
       </div>
       <div class="mk-dates">
-        <div><label>วันเริ่ม</label><input type="date" value="${m.start}" onchange="updMk(${m.id},'start',this.value)" onclick="event.stopPropagation()"></div>
-        <div><label>วันเสร็จ</label><input type="date" value="${m.end}" onchange="updMk(${m.id},'end',this.value)" onclick="event.stopPropagation()"></div>
+        <div><label>${isIssueMk(m)?'วันที่พบ':'วันเริ่ม'}</label><input type="date" value="${m.start}" onchange="updMk(${m.id},'start',this.value)" onclick="event.stopPropagation()"></div>
+        <div><label>${isIssueMk(m)?'วันที่แก้แล้ว (ว่าง = ยังติด)':'วันเสร็จ'}</label><input type="date" value="${m.end}" onchange="updMk(${m.id},'end',this.value)" onclick="event.stopPropagation()"></div>
       </div>
       ${(()=>{const p=areaPct(m.area,m.page);const dt=dd?`⏱ ${dd} วัน`:'';const pt=p!=null?`📐 ${fmtPct(p)} ของแบบ`:'';const both=[dt,pt].filter(Boolean).join('  ·  ');return both?`<div class="mk-dur">${both}</div>`:'';})()}
       ${delivCardHTML(m)}
@@ -3933,6 +3933,14 @@ function renderList(){
   if(typeof appCalOpen!=='undefined'&&appCalOpen) renderAppCalendar();
 }
 
+// rev 46: ช่องเฉพาะของจุดติดปัญหาบนการ์ด (แทนรายการ PO)
+function r46IssueFld(m){
+  const c=m.cause||'', oth=!!c&&(c==='อื่นๆ'||!ISSUE_CAUSES.includes(c));
+  return `<div class="mk-fld" onclick="event.stopPropagation()"><label>สาเหตุที่เข้าทำงานไม่ได้</label>
+        <select onchange="updMk(${m.id},'cause',this.value)"><option value="">— เลือกสาเหตุ —</option>${ISSUE_CAUSES.map(x=>`<option ${(oth?x==='อื่นๆ':x===c)?'selected':''}>${x}</option>`).join('')}</select>
+        ${oth?`<input style="margin-top:6px" placeholder="พิมพ์สาเหตุ" value="${c==='อื่นๆ'?'':prEsc(c).replace(/"/g,'&quot;')}" onchange="updMk(${m.id},'cause',this.value.trim()||'อื่นๆ')">`:''}</div>
+      <div class="mk-fld" onclick="event.stopPropagation()"><label>วันที่คาดว่าเข้าได้</label><input type="date" value="${m.expect||''}" onchange="updMk(${m.id},'expect',this.value)"></div>`;
+}
 // Live progress: this sheet + whole project
 function renderProgress(){
   const box=document.getElementById('progbox');
@@ -6494,7 +6502,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 45';
+const APP_REV='rev 46';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -7370,10 +7378,12 @@ async function printReport(mode,only){
   const phHTML=phs.length?`<div class="ph-grid">${phs.map(m=>m.photos.map(src=>`<figure><img src="${src}" alt=""><figcaption><b>ภาพที่ ${++n}</b> ${mkCode(m)} ${esc(layerZone(m.layer))}${m.note?' · '+esc(m.note):''}${m.end?' ('+thDate(m.end)+')':''}</figcaption></figure>`).join('')).join('')}</div>`:'<div class="empty">— ไม่มีภาพถ่ายแนบ —</div>';
   const page5=`<section class="page">${rptHead(P,title)}
     <h2><span class="no">ข</span>ภาคผนวก ข ปฏิทินระยะเวลางาน</h2>${r31ArrowCal(sel)}</section>`;
+  const page6=await r46IssuePages(P,title,D.pcut?addDays(D.pcut,1):'',cut,say);
+  if(featIssue){ const lt=markups.filter(m=>isIssueMk(m)&&m.start>cut).length; if(lt)warns.push(`จุดติดปัญหา ${lt} จุดพบหลังวันที่รายงาน (${thDate(cut)}) จึงไม่อยู่ในเล่มนี้`); }
   const fileName=`${P.name}-รายงานความคืบหน้า-${cut}`.replace(/[\\/:*?"<>|]/g,'-');
   const html=`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fileName)}</title><style>${appFontCSS()}${RPT_CSS}</style></head><body>
     <div class="tb"><button onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button><span>กระดาษ A4 · ขอบกระดาษ "ค่าเริ่มต้น" · เปิดพื้นหลังกราฟิก · ${audience==='external'?'ฉบับเจ้าของงาน / ที่ปรึกษา: ไม่แสดงมูลค่า':'ฉบับใช้ภายในบริษัท'}</span></div>${warns.length?`<div class="tb-warn">⚠ ควรตรวจก่อนส่ง: ${warns.map(esc).join(' · ')}</div>`:''}
-    ${page1}${page2}${page3}${page4}${page5}
+    ${page1}${page2}${page3}${page4}${page5}${page6}
     <script>(function(){var mm=96/25.4;function pagesOf(sec){var H=(sec.classList.contains('land')?184:271)*mm,used=0,n=1;[].slice.call(sec.children).forEach(function(c){var cs=getComputedStyle(c);var h=c.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);var avoid=/avoid/.test(cs.breakInside)||/avoid/.test(cs.pageBreakInside);if(used+h<=H){used+=h;return;} if(avoid&&h<=H){n++;used=h;return;} var rem=h-(H-used);n+=Math.ceil(rem/H);used=rem%H||H;});return n;}var s=[].slice.call(document.querySelectorAll('.page')),st=[],t=0;s.forEach(function(p){st.push(t+1);t+=pagesOf(p);});s.forEach(function(p,i){var e=p.querySelector('.pg');if(e)e.textContent=st[i]+' / '+t;});})();<\/script></body></html>`;
   showPrintResult(w,html);
 }
@@ -9762,8 +9772,7 @@ function _r24OpenPick(){
   if(!has.length&&!(featIssue&&markups.some(isIssueMk))){alert('ยังไม่มีพื้นที่งานให้ออกรายงาน');return;}
   if(!frSel.layers)frSel.layers=has.map(l=>l.key);
   frSel.layers=frSel.layers.filter(k=>has.some(l=>l.key===k)); if(!frSel.layers.length)frSel.layers=has.map(l=>l.key);
-  if(!frSel.end)frSel.end=todayISO();
-  if(!frSel.start)frSel.start=addDays(frSel.end,-6);
+  frSel.end=todayISO(); frSel.start=addDays(frSel.end,-6);   // rev 46: ไม่ค้างวันที่จากครั้งก่อน
   const h=document.querySelector('#frOverlay .mkpop-head span'); if(h)h.textContent=frSel.mode==='book'?'🖨 รายงานความคืบหน้า ประจำสัปดาห์ (A4 แนวนอน)':'🏢 รายงานความคืบหน้า + ใบสรุป (A3 แนวนอน)';
   renderFloorPick(); showOverlay('frOverlay');
 }
@@ -9917,9 +9926,11 @@ async function printBookReport(opt){
         <table class="bk-t"><tr><th>งาน</th><th>ทั้งชั้น</th><th>ยกมา</th><th>สัปดาห์นี้</th><th>สะสม</th><th>ร้อยละ</th><th>คงเหลือ</th></tr>${prog}</table>
         <div class="bk-h">ห้องที่เสร็จในสัปดาห์นี้ ${o.curMk.length?`(${o.curMk.length} ห้อง · ${frF(o.curMk.reduce((s,m)=>s+q(m.area),0))} ตร.ม.)`:''}</div>
         ${rooms?`<table class="bk-t"><tr><th style="width:8%">รูป</th><th>ห้อง</th><th style="width:22%">งาน</th><th style="width:13%">ตร.ม.</th><th style="width:20%">วันเสร็จ</th></tr>${rooms}${o.curMk.length>MAXR?`<tr><td colspan="5" class="c">และอีก ${o.curMk.length-MAXR} ห้อง</td></tr>`:''}</table>`:'<div style="color:#6b737c">สัปดาห์นี้ยังไม่มีห้องที่เสร็จในชั้นนี้</div>'}
-        ${act2.length?`<div class="bk-h" style="color:#C0392B;border-color:#C0392B">พื้นที่ติดปัญหา ${act2.length} จุด</div><table class="bk-t">${act2.slice(0,3).map(i=>`<tr><td class="c" style="width:9%;color:#C0392B;font-weight:700">${i.tag}</td><td>${esc(i.m.cause)||'-'}</td><td class="c" style="width:30%">คาดเข้าได้ ${thDate(i.m.expect)||'ยังไม่ระบุ'}</td></tr>`).join('')}</table>`:''}
+        ${act2.length?`<div class="bk-h" style="color:#C0392B;border-color:#C0392B">พื้นที่ติดปัญหา ${act2.length} จุด</div><table class="bk-t"><tr><th>จุด</th><th>ห้อง</th><th>ตร.ม.</th><th>สาเหตุ</th><th>คาดว่าเข้าได้</th></tr>${act2.slice(0,3).map(i=>`<tr><td class="c" style="width:9%;color:#C0392B;font-weight:700">${i.tag}</td><td>${esc(i.m.note)||'-'}</td><td class="n" style="width:14%">${frF(i.area)}</td><td>${esc(i.m.cause)||'-'}</td><td class="c" style="width:24%">${thDate(i.m.expect)||'ยังไม่ระบุ'}</td></tr>`).join('')}${act2.length>3?`<tr><td colspan="5" class="c">และอีก ${act2.length-3} จุด</td></tr>`:''}</table>`:''}
         <div style="flex:1"></div>${foot()}</div></div></section>`);
     if(opt.photos){ // รูปถ่ายเรียงตามวัน
+      const isf=o.issues.flatMap(i=>(i.m.photos||[]).map((src,k,arr)=>`<figure><div class="im"><img src="${src}" alt=""></div><figcaption><b>${i.tag}${arr.length>1?'.'+(k+1):''} · ${esc(i.m.note)||'-'}</b>${esc(i.m.cause)||'-'} · ${i.done?'แก้แล้ว '+thDate(i.m.end):'พบ '+(thDate(i.m.start)||'-')}</figcaption></figure>`));   // rev 46: รูปของจุดติดปัญหา
+      for(let i=0;i<isf.length;i+=6)out.push(`<section class="sheet">${top('ภาพพื้นที่ติดปัญหา · '+RT,ttl)}<div class="bk-fill" style="margin-top:4mm"><div class="bk-day" style="color:#C0392B">พื้นที่ติดปัญหา${i?' (ต่อ)':''}</div><div class="bk-ph">${isf.slice(i,i+3).join('')}</div>${isf.length>i+3?`<div class="bk-ph">${isf.slice(i+3,i+6).join('')}</div>`:''}</div>${foot()}</section>`);
       const byDay={}; o.pins.forEach(p=>{ (byDay[p.m.end]=byDay[p.m.end]||[]).push(p); });
       const blocks=[]; Object.keys(byDay).sort().forEach(d=>{ const figs=byDay[d].flatMap(p=>(p.m.photos||[]).map((src,k,arr)=>{ const L=LAYERS.find(l=>l.key===p.m.layer);
           return `<figure><div class="im"><img src="${src}" alt=""></div><figcaption><b>รูปที่ ${p.no}${arr.length>1?'.'+(k+1):''} · ${esc(p.m.note)||'-'}</b>${esc(L?L.name:'')} · ${frF(q(p.m.area))} ตร.ม.</figcaption></figure>`; }));
@@ -10447,6 +10458,7 @@ function r30ItemLabel(lk,it){ // เลขรายการ + ส่วนท�
 function r30Problems(m){
   const e=[], a=parseFloat(m.area)||0;
   if(!(a>0))e.push('ไม่มีพื้นที่');
+  if(isIssueMk(m)){ if(!m.cause)e.unshift('ไม่มีสาเหตุ'); return e; }
   if(!m.end)e.push('ไม่มีวันเสร็จ');
   let ids=new Set(); try{ ids=new Set(layerItems(m.layer).map(i=>String(i.id))); }catch(_){}
   if(ids.size&&m.end&&a>0&&!mkItems(m).some(x=>ids.has(String(x.id))))e.push('ยังไม่ติ๊กรายการ BOQ');
@@ -10821,12 +10833,12 @@ let r31ProgOpen=false;
 let r31LastOpen=null; let r31Open=null; // id ที่กางอยู่ (null = ตามจุดที่เลือก, -1 = ย่อทั้งหมด)
 function r31RowStat(m){
   let pr=[]; try{ pr=typeof r30Problems==='function'?r30Problems(m):[]; }catch(_){}
-  if(!pr.length)return '<span class="s ok">✓</span>';
+  if(!pr.length)return isIssueMk(m)?(m.end?'<span class="s ok">✓ แก้แล้ว</span>':'<span class="s">ยังติดอยู่</span>'):'<span class="s ok">✓</span>';
   const t=String(pr[0]).replace(/^ยังไม่/,'ยังไม่').slice(0,16);
   return `<span class="s w" title="${prEsc(pr.join(' · '))}">${prEsc(t)}</span>`;
 }
 function r31Dates(m){ const f=s=>{ try{ return thDate(s)||''; }catch(_){ return s||''; } };
-  if(m.start&&m.end)return m.start===m.end?f(m.end):`${f(m.start)} – ${f(m.end)}`; if(m.start)return `เริ่ม ${f(m.start)}`; return 'ยังไม่ลงวัน'; }
+  if(m.start&&m.end)return m.start===m.end?f(m.end):`${f(m.start)} – ${f(m.end)}`; if(m.start)return `${isIssueMk(m)?'พบ':'เริ่ม'} ${f(m.start)}`; return 'ยังไม่ลงวัน'; }
 (function(){
   const base=renderList;
   renderList=function(){
@@ -11027,7 +11039,7 @@ function r32Chip(x,m,R){ // ป้ายวันที่: พื้นขา�
   x.fillStyle=m.stroke; x.beginPath(); x.arc(X+9*k,Y+h/2,3.6*k,0,7); x.fill(); x.lineWidth=.7*k; x.stroke();
   x.font=`400 ${11*k}px Sarabun`; x.fillStyle='#000'; x.textBaseline='middle'; x.fillText(txt,X+17*k,Y+h/2+.5*k); x.textBaseline='alphabetic';
 }
-async function r32SheetImage(pg,mks,scale){
+async function r32SheetImage(pg,mks,scale,noDate){
   const base=await renderPageToCanvas(pg,scale||1.6);
   const c=document.createElement('canvas'); c.width=base.width; c.height=base.height;
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(base,0,0);
@@ -11048,7 +11060,7 @@ async function r32SheetImage(pg,mks,scale){
   // 2) ป้ายวันที่: ใต้เลขจุดถ้าว่าง ไม่งั้นย้ายออกไปที่ว่างนอกกรอบ + เส้นชี้
   const chips=[];
   items.sort((a,b)=>a.cy-b.cy).forEach(it=>{
-    const m=it.L.m, k=it.k, dr=fmtDateRange(m.start,m.end); if(!dr)return;
+    const m=it.L.m, k=it.k, dr=noDate?'':fmtDateRange(m.start,m.end); if(!dr)return;
     x.font=`400 ${11*k}px Sarabun`; const h=18*k;
     const mk=t=>({txt:t,w:x.measureText(t).width+25*k,h,k});
     let R=Object.assign(mk(dr),{}); R.X=it.cx-R.w/2; R.Y=it.B.Y+it.B.h+2*k;
@@ -11102,6 +11114,21 @@ async function r32DrawPages(P,title,PL,WM,cut,secNo,say){
     if(phs.length){ say(`กำลังเตรียมรูปถ่ายแผ่นที่ ${k+1}/${pagesMk.length}...`);
       out+=`<section class="page">${rptHead(P,title)}<h2><span class="no">${no}.</span>รูปถ่ายหน้างาน — ${esc(getPageLabel(pg))}</h2><div class="ph-grid">${
         phs.map(m=>m.photos.map(src=>`<figure><img src="${src}" alt=""><figcaption><b>ภาพที่ ${++ph}</b> ${mkCode(m)} ${esc(layerZone(m.layer))}${m.note?' · '+esc(m.note):''}${m.end?' ('+thDate(m.end)+')':''}</figcaption></figure>`).join('')).join('')}</div></section>`; }
+  }
+  return out;
+}
+// rev 46: ภาคผนวกพื้นที่ติดปัญหา ท้ายรายงานประจำเดือน — แบบ + ตาราง แล้วต่อด้วยรูปของแผ่นนั้น (ไม่มีจุดติดปัญหา = ไม่มีหน้านี้)
+async function r46IssuePages(P,title,S,E,say){
+  const esc=prEsc, pgs=[...new Set(markups.filter(isIssueMk).map(m=>m.page))].sort((a,b)=>a-b).map(pg=>({pg,is:frIssues(pg,S,E)})).filter(x=>x.is.length); let out='', n=0;
+  for(const {pg,is} of pgs){
+    say('กำลังเตรียมหน้าพื้นที่ติดปัญหา...');
+    const h=t=>`${rptHead(P,title)}<h2><span class="no">ค</span>ภาคผนวก ค ${t} — ${esc(getPageLabel(pg))}</h2>`, act=is.filter(i=>!i.done);
+    let img=''; if(pdfDoc){ try{ img=await r32SheetImage(pg,is.map(i=>i.m),1.6,true); }catch(e){ console.warn('แผ่น',pg,e); } }
+    out+=`<section class="page land">${h('พื้นที่ติดปัญหา')}<div class="r32cols n1"><div>${img?`<div class="fig"><img src="${img}" alt=""></div>`:'<div class="empty">— ไม่มีไฟล์แบบในโครงการนี้ —</div>'}</div>
+      <div><table class="t"><tr><th>จุด</th><th>ห้อง</th><th>ตร.ม.</th><th>สาเหตุ</th><th>วันที่พบ</th><th>สถานะ</th></tr>${is.map(i=>`<tr><td class="c">${mkCode(i.m)}</td><td>${esc(i.m.note)||'-'}</td><td class="n">${i.area?fmtQ(i.area):'-'}</td><td>${esc(i.m.cause)||'-'}</td><td class="c">${thDate(i.m.start)||'-'}</td><td class="c">${i.done?'แก้แล้ว<br>'+thDate(i.m.end):'ยังติดอยู่'+(i.m.expect?'<br>คาดเข้าได้<br>'+thDate(i.m.expect):'')}</td></tr>`).join('')}</table>
+      <div class="note">ยังติดอยู่ ${act.length} จุด · ${fmtQ(act.reduce((s,i)=>s+i.area,0))} ตร.ม. ณ ${thDate(E)} · ไม่นับเป็นความคืบหน้า</div></div></div></section>`;
+    const ph=is.flatMap(i=>(i.m.photos||[]).map(src=>`<figure><img src="${src}" alt=""><figcaption><b>ภาพที่ ค.${++n}</b> ${mkCode(i.m)} ${esc(i.m.note)||'พื้นที่ติดปัญหา'}${i.m.cause?' · '+esc(i.m.cause):''}</figcaption></figure>`));
+    if(ph.length)out+=`<section class="page">${h('รูปพื้นที่ติดปัญหา')}<div class="ph-grid">${ph.join('')}</div></section>`;
   }
   return out;
 }
