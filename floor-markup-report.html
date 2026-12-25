@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 46</title>
+<title>Floor Markup Report · rev 47</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 46</span>
+    Markup Report <span class="rev-tag">rev 47</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6502,7 +6502,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 46';
+const APP_REV='rev 47';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -12612,6 +12612,62 @@ if(!R27_TAB){
   for(let v=7;v<15;v+=.5)inl.add(v); document.head.appendChild(Object.assign(document.createElement('style'),{textContent:[...inl].map(v=>`[style*="font-size:${v}px"]{font-size:${up(v)}px!important}`).join('')}));
 }
 renderLayerBar(); redraw();
+
+// ══════ rev 47: เมนูคลิกขวาบนแบบ (เมาส์) — เรียกคำสั่งเดิมของแอปทั้งหมด ══════
+(function(){
+  const st=document.createElement('style'); st.textContent=`
+#r47M{position:fixed;z-index:3000;width:260px;padding:5px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);color:var(--text);font-size:15px}
+#r47M .h{padding:6px 10px 8px;margin-bottom:4px;font-size:14px;font-weight:700;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#r47M button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#r47M button:hover,#r47M button:focus-visible{background:var(--bg3)}
+#r47M button:disabled{opacity:.45;cursor:default}
+#r47M .i{width:20px;text-align:center}
+#r47M .k{margin-left:auto;font-size:13px;color:var(--text2)}
+#r47M .d{color:var(--red)}
+#r47M hr{border:0;border-top:1px solid var(--border);margin:4px 0}`;
+  document.head.appendChild(st);
+  let box=null;
+  const close=()=>{ if(box){ box.remove(); box=null; } };
+  function hit(p){ // หมวดที่เปิดอยู่ก่อน แล้วค่อยหมวดอื่น · ซ้อนกันเอาอันที่วาดทีหลัง
+    const x=drawCtx, on=l=>l.visible&&featOn(l), act=ALL_LAYERS.find(l=>l.key===activeLayer);
+    const in1=m=>[m.shape,...(m.extraShapes||[])].some(s=>{ if(!s)return false; const k=r42Sf(m), area=/^(poly|rect)$/.test(s.type), P=r42Pts(s); if(!P||!P.length)return false;
+      x.beginPath(); P.forEach((q,i)=>i?x.lineTo(q.x*k,q.y*k):x.moveTo(q.x*k,q.y*k)); if(area){ x.closePath(); return x.isPointInPath(p.x,p.y); }
+      const w=x.lineWidth; x.lineWidth=Math.max(12*curDPR,(m.width||3)*k); const r=x.isPointInStroke(p.x,p.y); x.lineWidth=w; return r; });
+    for(const l of [act,...ALL_LAYERS.filter(l=>l!==act).reverse()]){ if(!l||!on(l))continue; const m=markups.filter(m=>m.layer===l.key&&m.page===pageNum).reverse().find(in1); if(m)return m; }
+    return null;
+  }
+  function go(m){ r42EdEnd(); if(m.planId&&plans.some(p=>p.id===m.planId))planSel=m.planId; if(activeLayer!==m.layer)setLayer(m.layer); selId=m.id; r31Open=null; r31LastOpen=null; redraw(); renderList(); }
+  const pill=t=>()=>setTool(t,document.querySelector(`.pill[data-tool=${t}]`));
+  function menu(m){
+    if(polyPts.length)return ['กำลังลากเส้น',[['✔','จบกรอบ','',finishPolygon,polyPts.length<3],['✕','ยกเลิกเส้นนี้','',cancelPolygon,false,'d']]];
+    if(!m)return [getPageLabel(pageNum),[tool==='pan'&&!r42Ed?['⬡','ลากเส้น','',pill('poly')]:['✋','เลื่อนแบบ','',pill('pan')],['🔒',r42Lock?'ปลดล็อกเส้น':'ล็อกเส้น','F8',()=>r42SetLock(!r42Lock)],0,['↶','ย้อนกลับ','Ctrl+Z',doUndo,!undoStack.length]]];
+    return [`จุด ${mkCode(m)}${m.note?' '+m.note:''}`,[
+      ['✏️','แก้ข้อมูล','ห้อง พื้นที่ วันที่',()=>{ go(m); if(document.body.classList.contains('side-hidden'))toggleSide(); }],
+      ...(r42Mk(m.id)?[['⬡','แก้กรอบ','',()=>{ go(m); r42EdStart(m.id); }]]:[]),
+      ['📷','แนบรูป','',()=>{ go(m); addPhoto(m.id); }],0,
+      ['↔','ย้ายไปหมวดอื่น','',()=>{ go(m); openMove(m.id); }],['🔗','ยุบรวมกับจุดอื่น','',()=>{ go(m); openMerge(m.id); }],0,
+      ['🗑','ลบจุดนี้','',()=>{ pushHistory(); delMk(m.id); },false,'d']]];
+  }
+  function open(e){
+    close(); const [h,its]=menu(polyPts.length?null:hit(pos(e)));
+    box=document.createElement('div'); box.id='r47M'; box.setAttribute('role','menu');
+    box.innerHTML=`<div class="h">${prEsc(h)}</div>`+its.map((i,n)=>i?`<button type="button" role="menuitem" data-n="${n}" class="${i[5]||''}" ${i[4]?'disabled':''}><span class="i">${i[0]}</span>${i[1]}<span class="k">${i[2]}</span></button>`:'<hr>').join('');
+    box.onclick=ev=>{ const b=ev.target.closest('button'); if(!b||b.disabled)return; close(); its[b.dataset.n][3](); };
+    box.oncontextmenu=ev=>ev.preventDefault();
+    document.body.appendChild(box);
+    box.style.left=Math.max(6,Math.min(e.clientX,innerWidth-box.offsetWidth-6))+'px'; box.style.top=Math.max(6,Math.min(e.clientY,innerHeight-box.offsetHeight-6))+'px';
+  }
+  // ปุ่มขวาไม่ส่งต่อให้ระบบวาด (เดิมคลิกขวาระหว่างลากเส้นทำให้มีจุดเกินมา)
+  const skip=e=>{ if(e.pointerType==='mouse'&&e.button===2&&!onCanvasUI(e)&&!dwOn)e.stopImmediatePropagation(); };
+  cwrapEl.addEventListener('pointerdown',skip,true); cwrapEl.addEventListener('pointerup',skip,true);
+  cwrapEl.addEventListener('contextmenu',e=>{
+    if((e.pointerType&&e.pointerType!=='mouse')||e.button!==2||!pdfDoc||dwOn||onCanvasUI(e))return;
+    e.preventDefault(); if(drawing||panning||calibrating||measDraft||(r42Ed&&r42Ed.drag))return; open(e);
+  });
+  window.addEventListener('pointerdown',e=>{ if(box&&!box.contains(e.target)){ close(); if(e.button===0&&cwrapEl.contains(e.target)&&!onCanvasUI(e)){ e.preventDefault(); e.stopImmediatePropagation(); } } },true);   // คลิกปิดเมนู ไม่ลงจุดบนแบบ
+  window.addEventListener('keydown',e=>{ if(box&&e.key==='Escape'){ e.stopImmediatePropagation(); close(); } },true);
+  window.addEventListener('wheel',close,{capture:true,passive:true}); window.addEventListener('resize',close); window.addEventListener('blur',close);
+})();
 
 </script>
 </body>
