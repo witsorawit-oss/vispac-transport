@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 49</title>
+<title>Floor Markup Report · rev 51</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -93,6 +93,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text)}
   display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50;overflow:hidden;max-width:100%}
 .logo{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--accent);font-size:14px;flex-shrink:0}
 .logo svg{width:22px;height:22px}
+.lg-t{color:#d3d5d8}.lg-t b{color:#f4565c}
 /* ช่องกรอกเลื่อนในตัวเอง — ปุ่มคำสั่งทางขวาจึงไม่โดนดันตกจอ */
 .hd-fields{display:flex;gap:12px;align-items:center;flex:1 1 auto;min-width:0;
   overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -762,8 +763,8 @@ input.ro{opacity:.75;pointer-events:none}
 
 <header class="hd">
   <div class="logo">
-    <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 49</span>
+    <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#2f9c83"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#a8161d"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#ed1c24"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#a7a9ac"/></svg>
+    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 51</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -781,12 +782,14 @@ input.ro{opacity:.75;pointer-events:none}
         <button class="hbtn" type="button" title="ไฟล์" onclick="toggleMenu('fileMenu',this)" aria-haspopup="true">📁<span class="t"> ไฟล์</span> ▾</button>
         <div class="hmenu" id="fileMenu" role="menu" hidden>
           <button type="button" onclick="closeMenus();saveProject()">💾 เซฟเป็นไฟล์</button>
+          <button type="button" onclick="closeMenus();openPartSave()">🏢 เซฟงานเฉพาะชั้น…</button>
+          <button type="button" data-pick="r51In" onclick="pickFile('r51In')">📥 รวมงานรายชั้น…</button>
           <button type="button" data-pick="loadIn" onclick="pickFile('loadIn')">📂 เปิดโครงการ</button>
           <button type="button" onclick="closeMenus();choosePdf()">📄 ใส่แบบ PDF…</button>
           <button type="button" onclick="closeMenus();openScan()">🔍 สแกนแบบ / BOQ</button>
         </div>
       </span>
-      <input type="file" id="loadIn" accept=".json" onchange="loadProject(this)">
+      <input type="file" id="loadIn" accept=".json" onchange="loadProject(this)"><input type="file" id="r51In" accept=".json" multiple style="display:none" onchange="openPartMerge(this)">
     </span>
     <span class="hgrp">
       <button class="hbtn" onclick="openPoManager()" title="รายการ PO / BOQ">📋<span class="t"> รายการ PO</span></button>
@@ -861,6 +864,10 @@ input.ro{opacity:.75;pointer-events:none}
           <input type="file" id="logoIn" accept="image/*" style="display:none" onchange="pickLogo(this)">
           <div class="hm-t">การแสดงผล</div>
           <label class="set-tg"><input type="checkbox" id="autoColorToggle" checked onchange="toggleAutoColor()"> สีไม่ซ้ำกันอัตโนมัติ</label>
+          <div style="padding:6px 8px 0;font-size:15px">โทนสีของโหมดมืด</div>
+          <label class="set-tg"><input type="radio" name="r50tone" value="blue" onchange="r50SetTone(this.value)"> น้ำเงิน (เดิม)</label>
+          <label class="set-tg"><input type="radio" name="r50tone" value="black" onchange="r50SetTone(this.value)"> ดำ</label>
+          <label class="set-tg"><input type="radio" name="r50tone" value="gray" onchange="r50SetTone(this.value)"> เทากลาง</label>
           <div class="hm-t">เครื่องมือเสริม</div>
           <label class="set-tg"><input type="checkbox" id="featDelivToggle" onchange="setFeat('deliv',this.checked)"> ใช้งานใบส่งงาน</label>
           <label class="set-tg"><input type="checkbox" id="featIssueToggle" onchange="setFeat('issue',this.checked)"> ใช้งานพื้นที่ติดปัญหา</label>
@@ -1157,6 +1164,26 @@ input.ro{opacity:.75;pointer-events:none}
     <div class="mkpop-btns">
       <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="closeMerge()">ยกเลิก</button>
       <button style="flex:1;background:var(--accent);color:#111;border-color:var(--accent)" id="mergeGo" onclick="doMerge()">ยุบรวม</button>
+    </div>
+  </div>
+</div>
+<div class="mkpop-overlay" id="r50Overlay" style="display:none">
+  <div class="mkpop">
+    <div class="mkpop-head"><span id="r50Title"></span></div>
+    <div class="mkpop-body" id="r50Body"></div>
+    <div class="mkpop-btns">
+      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="r50Close()">ยกเลิก</button>
+      <button class="mkpop-save" style="flex:1.6" onclick="r50Go()">✂ แยก</button>
+    </div>
+  </div>
+</div>
+<div class="mkpop-overlay" id="r51Overlay" style="display:none">
+  <div class="mkpop">
+    <div class="mkpop-head"><span id="r51Title"></span></div>
+    <div class="mkpop-body" id="r51Body"></div>
+    <div class="mkpop-btns">
+      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="r51Close()">ยกเลิก</button>
+      <button class="mkpop-save" style="flex:1.6" id="r51Go"></button>
     </div>
   </div>
 </div>
@@ -3889,6 +3916,7 @@ function renderList(){
         <button class="mk-del" style="right:34px;color:var(--blue)" title="ยุบรวม markup อื่นเข้ากับตัวนี้ (ปริมาณบวกกัน)" onclick="event.stopPropagation();openMerge(${m.id})">🔗</button>
         <button class="mk-del" onclick="event.stopPropagation();pushHistory();delMk(${m.id})">🗑</button>
       </div>
+      ${m.extraShapes&&m.extraShapes.length?`<button type="button" class="r50-split" onclick="event.stopPropagation();openSplit(${m.id})">✂ แยกออกจากกัน (${1+m.extraShapes.length} กรอบ)</button>`:''}
       <div class="mk-fld">
         <label>ประเภทงาน 🔒 <span style="font-weight:400;color:var(--text2)">(ล็อกตามชั้นงาน)</span></label>
         <select disabled title="ประเภทงานล็อกตามชั้นงานที่ markup">
@@ -5377,7 +5405,7 @@ function openMerge(id){
       รวมได้เฉพาะตัวที่อยู่<b>แผ่นเดียวกัน</b>และ<b>ชั้นงานเดียวกัน</b>${m.layer==='plan'?'และ<b>แผนเดียวกัน</b>':''}${m.layer==='deliv'?'และ<b>รอบส่งงานเดียวกัน</b>':''}</div>`;
   }else{
     body.innerHTML=`<div class="sc-note" style="margin-bottom:8px">
-      เลือกตัวที่จะยุบเข้ากับ <b>#${bi}</b> (ตัวตั้ง) — ตัวที่เลือกจะถูกลบหลังรวม กด ↶ ย้อนได้</div>`+
+      เลือกตัวที่จะยุบเข้ากับ <b>#${bi}</b> (ตัวตั้ง) — ตัวที่เลือกจะรวมเข้ามาอยู่ในจุดนี้ แยกออกทีหลังได้</div>`+
       cand.map(x=>{
         const i=mkNo(x);
         const a=parseFloat(x.area)||0;
@@ -5408,6 +5436,7 @@ function doMerge(){
   const list=markups.filter(x=>ids.includes(String(x.id)));
   if(!list.length){ alert('ยังไม่ได้เลือก markup ที่จะยุบรวม'); return; }
   pushHistory();
+  const parts=[base,...list].flatMap(r50Parts);   // rev 50: จำข้อมูลเดิมไว้ให้แยกกลับได้
   base.extraShapes=base.extraShapes||[];
   const notes=[base.note].filter(Boolean);
   let area=parseFloat(base.area)||0;
@@ -5437,7 +5466,7 @@ function doMerge(){
   base.note=notes.join(' + ');
   base.items=items.map(it=>({id:it.id,qty:it.qty?String(it.qty):'',locked:it.locked}));
   base.item='';
-  base.start=start; base.end=end;
+  base.start=start; base.end=end; base.parts=parts;
   // แผนงานและสแนปช็อตในบันทึกประชุมอ้างถึง markup ด้วย mkId — ย้ายมาชี้ตัวตั้ง ไม่งั้นจะกลายเป็นอ้างของที่หายไป
   const gone=list.map(x=>String(x.id));
   plans.forEach(p2=>(p2.rows||[]).forEach(r=>{ if(r.mkId&&gone.includes(String(r.mkId)))r.mkId=base.id; }));
@@ -5466,7 +5495,7 @@ function saveProject(withPdf){
   const data=buildProjectData(withPdf);
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download=(data.projName||'markup')+(data.pdfOmitted?'-เบา':'')+'.json';a.click();
+  a.download=(data.projName||'markup')+(data.part?'-'+data.part.floor:'')+(data.pdfOmitted?'-เบา':'')+'.json';a.click();
   if(data.pdfOmitted)alert('เซฟแบบเบาแล้ว ✓\n\nไฟล์นี้ไม่มีแบบ PDF อยู่ข้างใน — ตอนเปิดกลับมา\nให้กด 📄 อัพโหลด PDF ใส่แบบชุดเดิมอีกครั้ง (markup จะกลับมาตรงตำแหน่งเดิม)');
 }
 // ข้อมูลโครงการทั้งหมด — ใช้ร่วมกันระหว่างเซฟเป็นไฟล์ และบันทึกลงเครื่องอัตโนมัติ
@@ -6507,7 +6536,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 49';
+const APP_REV='rev 51';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -8884,7 +8913,7 @@ function frSummaryHTML(P,S,E,SD,pg0,tot){
   const pages=[];
   const chunks=[]; for(let i=0;i<SD.groups.length;i+=4)chunks.push(SD.groups.slice(i,i+4));
   const rowsPer=12, fchunks=[]; for(let i=0;i<SD.floors.length;i+=rowsPer)fchunks.push(SD.floors.slice(i,i+rowsPer));
-  const issueTbl=SD.issues.length?`<div class="sec" style="margin:6mm 0 2mm;color:${FR_COL.issue};border-color:${FR_COL.issue}">พื้นที่ติดปัญหาทั้งโครงการ — ยังเข้าทำงานไม่ได้ ณ ${thDate(E)}</div>
+  const issueTbl=SD.issues.length?`<div class="sec" style="margin:6mm 0 2mm;color:${FR_COL.issue};border-color:${FR_COL.issue}">พื้นที่ติดปัญหา${r51Scope?'ของชั้นที่เลือก':'ทั้งโครงการ'} — ยังเข้าทำงานไม่ได้ ณ ${thDate(E)}</div>
     <table class="iss sum"><tr><th style="width:12%">ชั้น</th><th style="width:8%">จำนวนจุด</th><th style="width:11%">พื้นที่ (ตร.ม.)</th><th style="width:12%">ร้อยละของคงเหลือ</th><th>สาเหตุ</th><th style="width:12%">ค้างนานที่สุด</th></tr>
     ${SD.issues.map(r=>`<tr><td class="l"><b>${prEsc(r.floor)}</b></td><td class="c">${r.n}</td><td class="n">${frF(r.area)}</td><td class="n">${r.rem>0?(r.area/r.rem*100).toFixed(1)+'%':'–'}</td><td>${prEsc(r.causes)}</td><td class="c"><b>${r.days!=null?r.days+' วัน':'–'}</b></td></tr>`).join('')}
     <tr class="t"><td class="l">รวม</td><td class="c">${SD.issues.reduce((s,r)=>s+r.n,0)}</td><td class="n">${frF(SD.issues.reduce((s,r)=>s+r.area,0))}</td><td colspan="3">ร้อยละของคงเหลือ = พื้นที่ติดปัญหา ÷ พื้นที่${prEsc(SD.mainName)}ที่ยังเหลือในชั้นนั้น</td></tr></table>`:'';
@@ -8897,9 +8926,9 @@ function frSummaryHTML(P,S,E,SD,pg0,tot){
       return `<td class="n tt">${T>0?frF(T):c.out?'<small>นอก BOQ</small>':'–'}</td>`+frQP(c.P,T,'pv')+frQP(c.C,T,'nw',frPC(c.P,c.C,T))+frQP(cum,T,'cu'+full+(T>0&&cum>T+0.01?' ov':''))+(T>0?frQP(Math.max(0,T-cum),T,'rm'):'<td class="n rm">–</td>'); };
     const body=fl.map(f=>`<tr><td class="l flr">${prEsc(f.label)}${f.pages.length>1?`<small>${f.pages.length} แผ่น</small>`:''}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('');
     const last=fi===fchunks.length-1;
-    const grand=last?`<tr class="grand"><td class="l">รวมทั้งโครงการ</td>${gs.map(g=>r37GrandCell(SD.total[g.key])).join('')}</tr>`:'';
+    const grand=last?`<tr class="grand"><td class="l">${r51Scope?'รวมชั้นที่เลือก':'รวมทั้งโครงการ'}</td>${gs.map(g=>r37GrandCell(SD.total[g.key])).join('')}</tr>`:'';
     const first=ci===0&&fi===0;
-    pages.push(`<section class="sheet">${frTop(P,'ใบสรุปความคืบหน้า','สรุปทั้งโครงการ แยกตามชั้นและงาน',S,E)}
+    pages.push(`<section class="sheet">${frTop(P,'ใบสรุปความคืบหน้า',r51Scope?'สรุปเฉพาะชั้นที่เลือก แยกตามชั้นและงาน':'สรุปทั้งโครงการ แยกตามชั้นและงาน',S,E)}
       ${first?`<div class="kps4">${SD.groups.slice(0,4).map(g=>{const t=SD.total[g.key];return frFlow(t.T,t.P,t.C,g.col,g.name,g.unit,t);}).join('')}</div>`:'<div style="height:5mm"></div>'}
       <div class="sec" style="margin-bottom:2mm">ปริมาณและร้อยละของแต่ละงาน แยกตามชั้น — ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม (ตัวเล็ก = ร้อยละของทั้งหมด)</div>
       <div class="fitw"><table class="mx">${head1}${head2}${body}${grand}</table>${ci===chunks.length-1&&last?r37FrNote(SD.groups,SD.total,S,E):''}${note}${(ci===chunks.length-1&&last)?(frAccTableHTML([...new Set(SD.groups.map(g=>g.lk))])+issueTbl):''}</div>
@@ -9002,12 +9031,12 @@ async function printFloorReport(opt,S0,E0,o0){
   if(!opt.start||!opt.end){ opt.end=opt.end||todayISO(); opt.start=opt.start||addDays(opt.end,-6); }
   const S=opt.start, E=opt.end, IL=frItemLayerMap();
   const lks=(opt.layers||frLayers(IL).map(l=>l.key)).filter(k=>LAYERS.some(l=>l.key===k));
-  const pages=frPagesInScope(lks,S,E);
-  if(!pages.length){alert('ยังไม่มีพื้นที่งานในหมวดที่เลือก');return;}
+  const sc=r51Set(opt.floors), pages=frPagesInScope(lks,S,E).filter(pg=>!sc||sc.has(pg));
+  if(!pages.length){alert(sc?'ชั้นที่เลือกยังไม่มีงานในหมวดที่เลือก':'ยังไม่มีพื้นที่งานในหมวดที่เลือก');return;}
   const w=openPrintWin('กำลังสร้างรายงาน...');
   const say=t=>{try{ if(w&&!w._fb&&w.document.body)w.document.body.textContent=t; }catch(_){}};
   await new Promise(r=>setTimeout(r,30));
-  const P=projInfo(), act=activePlan();
+  const P=projInfo(), act=activePlan(); r51Scope=sc; if(sc)P.name+=' · '+r51Name(opt.floors);
   // ข้อมูลรายแผ่น
   const PD={};
   pages.forEach(pg=>{
@@ -9028,7 +9057,7 @@ async function printFloorReport(opt,S0,E0,o0){
     const floors=[], fm={};
     pages.forEach(pg=>{ const k=floorOfPg[pg]; if(!fm[k]){fm[k]={label:k,pages:[]};floors.push(fm[k]);} fm[k].pages.push(pg); });
     // ชั้นที่ยังไม่มีงานเลย แต่มีปริมาณรายชั้น → แสดงเป็นแถวว่าง (ยังไม่เริ่ม)
-    for(let pg=1;pg<=frSheetCount();pg++){ if(pages.includes(pg))continue;
+    for(let pg=1;pg<=frSheetCount();pg++){ if(pages.includes(pg)||!r51On(pg))continue;
       if(poItems.some(it=>lks.includes(IL.get(String(it.id)))&&pqGet(it,pg)>0)){ const k=frFloorLabel(pg); if(!fm[k]){fm[k]={label:k,pages:[]};floors.push(fm[k]);} fm[k].pages.push(pg);
         PD[pg]=PD[pg]||{layers:lks.map(lk=>frPageLayer(pg,lk,S,E,IL)).filter(d=>d.rows.length),issues:[],pins:[],plan:[],sl:[],ins:[]}; } }
     floors.sort((a,b)=>Math.min(...a.pages)-Math.min(...b.pages));
@@ -9052,6 +9081,7 @@ async function printFloorReport(opt,S0,E0,o0){
   const tot=nSum+plan.reduce((s,p)=>s+(p.kind==='photo'?p.n:1),0);
   let html='', pno=1;
   if(SD){ const sp=frSummaryHTML(P,S,E,SD,1,tot); html+=sp.join(''); pno+=sp.length; }
+  r51Scope=null;
   let k=0;
   for(const it of plan){
     const o=PD[it.pg];
@@ -9756,7 +9786,7 @@ frGroups=function(lks,IL){
 };
 function frAccTableHTML(lks){
   const IL=frItemLayerMap(), its=frAccItems(lks,IL).filter(frAccOn); if(!its.length)return '';
-  const cols=[]; for(let pg=1;pg<=frSheetCount();pg++){ if(its.some(it=>pqGet(it,pg)>0))cols.push(pg); }
+  const cols=[]; for(let pg=1;pg<=frSheetCount();pg++){ if(r51On(pg)&&its.some(it=>pqGet(it,pg)>0))cols.push(pg); } if(r51Scope&&!cols.length)return '';
   return `<div class="sec" style="margin:5mm 0 2mm">ของประกอบ — แสดงเฉพาะปริมาณ (ไม่ได้ติดตามความคืบหน้ารายห้อง)</div>
     <table class="mx acc"><tr><th style="text-align:left;width:34%">รายการ</th><th style="width:7%">หน่วย</th>${cols.map(pg=>`<th>${prEsc(frFloorLabel(pg))}</th>`).join('')}<th style="width:11%">รวม</th></tr>
     ${its.map(it=>`<tr><td class="l">${prEsc(it.name)}</td><td class="c" style="text-align:center">${prEsc((it.unit||'').trim())}</td>${cols.map(pg=>`<td class="n">${pqGet(it,pg)>0?frF(pqGet(it,pg)):'–'}</td>`).join('')}<td class="n"><b>${frF(pqHas(it)?pqSum(it):parseFloat(it.qty)||0)}</b></td></tr>`).join('')}</table>`;
@@ -9777,15 +9807,15 @@ function _r24OpenPick(){
   if(!has.length&&!(featIssue&&markups.some(isIssueMk))){alert('ยังไม่มีพื้นที่งานให้ออกรายงาน');return;}
   if(!frSel.layers)frSel.layers=has.map(l=>l.key);
   frSel.layers=frSel.layers.filter(k=>has.some(l=>l.key===k)); if(!frSel.layers.length)frSel.layers=has.map(l=>l.key);
-  frSel.end=todayISO(); frSel.start=addDays(frSel.end,-6);   // rev 46: ไม่ค้างวันที่จากครั้งก่อน
+  frSel.end=todayISO(); frSel.start=addDays(frSel.end,-6); frSel.floors=null;   // rev 46: ไม่ค้างวันที่จากครั้งก่อน · rev 51: เริ่มที่ทุกชั้นเสมอ
   const h=document.querySelector('#frOverlay .mkpop-head span'); if(h)h.textContent=frSel.mode==='book'?'🖨 รายงานความคืบหน้า ประจำสัปดาห์ (A4 แนวนอน)':'🏢 รายงานความคืบหน้า + ใบสรุป (A3 แนวนอน)';
   renderFloorPick(); showOverlay('frOverlay');
 }
 renderFloorPick=function(){
   const IL=frItemLayerMap(), has=frLayers(IL), S=frSel.start, E=frSel.end, book=frSel.mode==='book';
-  const n=frPagesInScope(frSel.layers,S,E).length;
+  const sc=r51Set(frSel.floors), n=frPagesInScope(frSel.layers,S,E).filter(pg=>!sc||sc.has(pg)).length;
   const bad=!S||!E?'เลือกวันที่รายงาน':(S>E?'วันเริ่มต้องไม่หลังวันที่รายงาน':
-    ((!frSel.sum&&!frSel.pages&&!frSel.photos)?'ติ๊กเอกสารอย่างน้อยหนึ่งอย่าง':(!frSel.layers.length?'ติ๊กหมวดงานอย่างน้อยหนึ่งหมวด':'')));
+    ((!frSel.sum&&!frSel.pages&&!frSel.photos)?'ติ๊กเอกสารอย่างน้อยหนึ่งอย่าง':(!frSel.layers.length?'ติ๊กหมวดงานอย่างน้อยหนึ่งหมวด':sc&&!sc.size?'ติ๊กชั้นอย่างน้อยหนึ่งชั้น':sc&&!n?'ชั้นที่เลือกยังไม่มีงาน':'')));
   const noPq=!poItems.some(pqHas)&&frSheetCount()>1, acc=frAccItems(null,IL), wkA=frWeekAuto();
   document.getElementById('frBody').innerHTML=
     `<div class="fr-dates">
@@ -9796,8 +9826,9 @@ renderFloorPick=function(){
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="fr-lbl" style="margin:0">สัปดาห์ที่</span><input type="number" min="1" style="width:84px" value="${prEsc(String(frSel.week||''))}" placeholder="${wkA||'–'}" onchange="frSet('week',this.value)"><small style="color:var(--text2)">${wkA?'เว้นว่าง = นับจากวันเริ่มสัญญา (สัปดาห์ที่ '+wkA+')':'เว้นว่าง = ไม่แสดงเลขสัปดาห์'}</small></div>
     <span class="fr-lbl">หมวดงานที่รวมในรายงาน</span>`
     +has.map(l=>`<label class="fr-ck"><input type="checkbox" ${frSel.layers.includes(l.key)?'checked':''} onchange="frToggleLayer('${l.key}',this.checked)"> <span class="dot" style="background:${frLayerColor(l.key)}"></span> ${prEsc(l.name)} <small style="color:var(--text2)">· ${wmk().filter(m=>m.layer===l.key).length} จุด</small></label>`).join('')
+    +(r51Floors().length>1?`<span class="fr-lbl">ชั้นที่จะส่ง</span>${r51List(frSel.floors,'r51FrTog')}`:'')
     +`<span class="fr-lbl">เอกสารที่จะออก (ไฟล์เดียว)</span>
-    <label class="fr-ck"><input type="checkbox" ${frSel.sum?'checked':''} onchange="frSet('sum',this.checked)"> ${book?'หน้าสรุป + ตารางแยกตามชั้นและงาน':'ใบสรุปทั้งโครงการ แยกตามชั้นและงาน'}</label>
+    <label class="fr-ck"><input type="checkbox" ${frSel.sum?'checked':''} onchange="frSet('sum',this.checked)"> ${book?'หน้าสรุป + ตารางแยกตามชั้นและงาน':(sc?'ใบสรุปเฉพาะชั้นที่เลือก แยกตามชั้นและงาน':'ใบสรุปทั้งโครงการ แยกตามชั้นและงาน')}</label>
     <label class="fr-ck"><input type="checkbox" ${frSel.pages?'checked':''} onchange="frSet('pages',this.checked)"> หน้ารายชั้น — แบบระบายสี + ${book?'รายการห้องที่เสร็จ':'ตาราง'} (${n} แผ่น)</label>
     <label class="fr-ck"><input type="checkbox" ${frSel.photos?'checked':''} onchange="frSet('photos',this.checked)"> ${book?'รูปถ่ายของสัปดาห์นี้ เรียงตามวัน (ต่อท้ายแบบของชั้นนั้น)':'หน้ารูปถ่ายรายชั้น (หน้าละ 9 รูป · ข้ามชั้นที่ไม่มีรูป)'}</label>
     ${(!book&&frSel.photos)?`<div style="margin:4px 0 0 25px;display:flex;gap:14px;font-size:12px">
@@ -9810,10 +9841,10 @@ renderFloorPick=function(){
     ${bad?`<div class="fr-err">⚠ ${bad}</div>`:''}`;
   document.getElementById('frGo').disabled=!!bad;
 };
-doFloorReport=function(){
+doFloorReport=async function(){
   if(!frSel.start||!frSel.end||frSel.start>frSel.end)return;
   closeFloorReport();
-  if(frSel.mode==='book')printBookReport(frSel); else printFloorReport(frSel);
+  try{ await (frSel.mode==='book'?printBookReport(frSel):printFloorReport(frSel)); }finally{ r51Scope=null; }
 };
 // บันทึกตัวเลือกของประกอบและเลขสัปดาห์ไปกับโครงการ
 const _r24Build=buildProjectData;
@@ -9860,10 +9891,10 @@ async function printBookReport(opt){
   if(!opt.start||!opt.end){ opt.end=opt.end||todayISO(); opt.start=opt.start||addDays(opt.end,-6); }
   const S=opt.start,E=opt.end,IL=frItemLayerMap(),esc=prEsc,q=v=>parseFloat(v)||0;
   const lks=(opt.layers||frLayers(IL).map(l=>l.key)).filter(k=>LAYERS.some(l=>l.key===k));
-  const pages=frPagesInScope(lks,S,E);
-  if(!pages.length){alert('ยังไม่มีพื้นที่งานในหมวดที่เลือก');return;}
+  const sc=r51Set(opt.floors), pages=frPagesInScope(lks,S,E).filter(pg=>!sc||sc.has(pg));
+  if(!pages.length){alert(sc?'ชั้นที่เลือกยังไม่มีงานในหมวดที่เลือก':'ยังไม่มีพื้นที่งานในหมวดที่เลือก');return;}
   const w=openPrintWin('กำลังสร้างรายงาน...');
-  const P=projInfo(), act=activePlan();
+  const P=projInfo(), act=activePlan(); r51Scope=sc; if(sc)P.name+=' · '+r51Name(opt.floors);
   const PD={};
   const mkPD=pg=>{ const layers=lks.map(lk=>frPageLayer(pg,lk,S,E,IL)).filter(d=>d.rows.length||d.mks.length);
     const curMk=wmk().filter(m=>m.page===pg&&lks.includes(m.layer)&&frStat(m,S,E)==='cur').sort((a,b)=>String(a.end).localeCompare(String(b.end))||a.layer.localeCompare(b.layer)||mkNo(a)-mkNo(b));
@@ -9876,7 +9907,7 @@ async function printBookReport(opt){
   const groups=frGroups(lks,IL), floors=[], fm={};
   const addF=pg=>{ const k=frFloorLabel(pg); if(!fm[k]){fm[k]={label:k,pages:[]};floors.push(fm[k]);} fm[k].pages.push(pg); };
   pages.forEach(addF);
-  for(let pg=1;pg<=frSheetCount();pg++){ if(pages.includes(pg))continue;
+  for(let pg=1;pg<=frSheetCount();pg++){ if(pages.includes(pg)||!r51On(pg))continue;
     if(poItems.some(it=>lks.includes(IL.get(String(it.id)))&&pqGet(it,pg)>0)){ addF(pg); PD[pg]=PD[pg]||Object.assign(mkPD(pg),{layers:lks.map(lk=>frPageLayer(pg,lk,S,E,IL)).filter(d=>d.rows.length)}); } }
   floors.sort((a,b)=>Math.min(...a.pages)-Math.min(...b.pages));
   floors.forEach(f=>{ f.cells={}; groups.forEach(g=>{ const D=f.pages.map(pg=>PD[pg].layers.find(d=>d.lk===g.lk)).filter(Boolean), c=frGroupCell(D,g); if(!c.T&&g.key.endsWith('|a')&&f.pages.every(pg=>r40Out(pg,g.lk)))c.out=true; f.cells[g.key]=c; }); });
@@ -9892,7 +9923,7 @@ async function printBookReport(opt){
   const doneFl=g=>floors.filter(f=>{const c=f.cells[g.key];return c.T>0&&c.P+c.C>=c.T-0.01;}).map(f=>f.label);
   groups.filter(g=>g.key.endsWith('|a')).forEach(g=>{ const d=doneFl(g); if(d.length)pts.push(`<li>${esc(g.name)} เสร็จครบแล้ว: ${d.map(esc).join(', ')}</li>`); });
   if(actIss.length)pts.push(`<li><b style="color:#C0392B">พื้นที่ติดปัญหา</b> ${actIss.length} จุด รวม ${frF(actIss.reduce((s,i)=>s+i.area,0))} ตร.ม. — ${[...new Set(actIss.map(i=>i.m.cause).filter(Boolean))].map(esc).join(' · ')||'ดูรายละเอียดในหน้ารายชั้น'}</li>`);
-  const plAll=act?pmk(act.id):[], pd=plAll.map(m=>[m.start,m.end]).flat().filter(Boolean).sort();
+  const plAll=(act?pmk(act.id):[]).filter(m=>r51On(m.page)), pd=plAll.map(m=>[m.start,m.end]).flat().filter(Boolean).sort();
   const planRows=plAll.slice(0,6).map(m=>`<tr><td>${esc(frFloorLabel(m.page))}</td><td>${esc(m.note)||'ตามกรอบเส้นประบนแบบ'}</td><td class="n">${frF(q(m.area))}</td><td class="c">${thDate(m.start)||'-'} – ${thDate(m.end)||'-'}</td></tr>`).join('');
   if(opt.sum)out.push(`<section class="sheet">${top('สรุปความคืบหน้า',RT)}
     <table class="bk-info"><tr><th>โครงการ</th><td>${esc(P.name)}</td><th>ผู้ว่าจ้าง</th><td>${esc(P.client)||'-'}</td></tr>
@@ -9915,6 +9946,7 @@ async function printBookReport(opt){
       ${fls.map(f=>`<tr><td class="l flr">${esc(f.label)}</td>${gs.map(g=>cell(f.cells[g.key])).join('')}</tr>`).join('')}
       ${end?`<tr class="grand"><td class="l">รวม</td>${gs.map(g=>r37GrandCell(total[g.key])).join('')}</tr>`:''}</table>${last?nt:''}
       <div class="note" style="margin-top:2.5mm">ยกมา + สัปดาห์นี้ = สะสม · คงเหลือ = ทั้งหมด − สะสม · ตัวเล็ก = ร้อยละของทั้งหมด · นับเป็นเสร็จเฉพาะพื้นที่ที่ลงวันเสร็จแล้ว</div>${last?accTbl:''}</div>${foot()}</section>`); }
+  r51Scope=null;
   // ── หน้าแบบรายชั้น + รูปถ่ายเรียงตามวัน ──
   for(const pg of pages){ if(!opt.pages&&!opt.photos)break; const o=PD[pg], fl=frFloorLabel(pg), zone=getPageName(pg), ttl=fl+((zone&&zone!==fl)?' · '+zone:'');
     let img=''; if(pdfDoc){ try{ img=await frSheetImage(pg,o); }catch(e){ console.warn(e); } }
@@ -10904,6 +10936,7 @@ svg text[fill="#e8ecf4"]{fill:#111827}
 svg [stroke="#2a3045"]{stroke:#cdd1d6}
 svg [stroke="#181c27"]{stroke:#eef0f2}
 .mkpop-overlay{background:rgba(40,45,52,.45)!important}
+.lg-t{color:#55575a}.lg-t b{color:#c8161d}
 `;
 (function(){
   const base=document.createElement('style'); base.id='r32css'; base.textContent=`
@@ -11716,8 +11749,8 @@ function r37Note(D,keys,cut){ // รายงานประจำเดือ�
 function r37FrNote(groups,total,S,E){ // รายงานรายสัปดาห์ ใต้แถวรวม
   const L=r37NoteLines([...new Set(groups.flatMap(g=>g.items))],[...new Set(groups.map(g=>g.lk))],E);
   const dif=groups.some(g=>total[g.key].boq&&Math.abs(total[g.key].T-total[g.key].Tf)>0.05);
-  if(!L.length&&!dif)return '';
-  return `<div class="note r37n" style="margin-top:2.5mm"><b>หมายเหตุ</b> ${dif?'แถวรวมใช้ปริมาณตาม BOQ เป็นร้อยละ 100 จึงไม่เท่ากับผลบวกรายชั้น ซึ่งเป็นตัวเลขจริงตามแบบ':'ร้อยละของแถวรวมคิดจาก BOQ เป็น 100'}${L.map(x=>'<br>• '+prEsc(x)).join('')}</div>`;
+  if(!L.length&&(!dif||r51Scope))return '';
+  return `<div class="note r37n" style="margin-top:2.5mm"><b>หมายเหตุ</b> ${dif&&!r51Scope?'แถวรวมใช้ปริมาณตาม BOQ เป็นร้อยละ 100 จึงไม่เท่ากับผลบวกรายชั้น ซึ่งเป็นตัวเลขจริงตามแบบ':r51Scope?'ร้อยละของแถวรวมคิดจากปริมาณของชั้นที่เลือก':'ร้อยละของแถวรวมคิดจาก BOQ เป็น 100'}${L.map(x=>'<br>• '+prEsc(x)).join('')}</div>`;
 }
 // ── หน้าต่างกรอก: ซ่อนรายการขึ้นผนัง (จุดที่ผูกไว้แล้วยังเห็น) ──
 openMkPopup=(function(prev){ return function(id){
@@ -12143,11 +12176,11 @@ function x41Model(){ // ใช้ตัวเลขชุดเดียวก�
   const E=todayISO(), IL=frItemLayerMap(), lks=frLayers(IL).map(l=>l.key), num=it=>poItems.indexOf(it)+1;
   const groups=frGroups(lks,IL).map(g=>Object.assign({},g,{label:x41T(g.key.endsWith('|a')?g.name:num(g.items[0])+'. '+r31Short(g.name))}));
   const floors=[], fm={}, q=v=>parseFloat(v)||0;
-  for(let pg=1;pg<=frSheetCount();pg++){ const D=lks.map(lk=>frPageLayer(pg,lk,E,E,IL)); if(!D.some(d=>d.rows.length||d.mks.length))continue;
+  for(let pg=1;pg<=frSheetCount();pg++){ if(!r51On(pg))continue; const D=lks.map(lk=>frPageLayer(pg,lk,E,E,IL)); if(!D.some(d=>d.rows.length||d.mks.length))continue;
     const k=x41T(frFloorLabel(pg)); if(!fm[k])floors.push(fm[k]={label:k,pages:[],D:[]}); fm[k].pages.push(pg); fm[k].D.push(...D); }
   floors.forEach(f=>f.cells=groups.map(g=>{ const c=frGroupCell(f.D.filter(d=>d.lk===g.lk),g); return {T:R20_R2(c.T),out:!c.T&&g.key.endsWith('|a')&&f.pages.every(pg=>r40Out(pg,g.lk))}; }));
   const rows=[];
-  wmk().filter(m=>lks.includes(m.layer)).forEach(m=>{ const L=LAYERS.find(l=>l.key===m.layer), gs=groups.filter(g=>g.lk===m.layer), base={m,fl:x41T(frFloorLabel(m.page)),pg:m.page};
+  wmk().filter(m=>lks.includes(m.layer)&&r51On(m.page)).forEach(m=>{ const L=LAYERS.find(l=>l.key===m.layer), gs=groups.filter(g=>g.lk===m.layer), base={m,fl:x41T(frFloorLabel(m.page)),pg:m.page};
     const its=mkItems(m).map(x=>({x,g:gs.find(g=>!g.fallback&&g.ids.has(x.id))})).filter(o=>o.g);
     if(its.length)its.forEach(({x,g})=>{ const it=poItems.find(i=>String(i.id)===x.id); rows.push(Object.assign({id:x.id,g,it,no:num(it),v:q(x.qty),unit:(it.unit||'').trim()||'ตร.ม.'},base)); });
     else { const g=gs.find(g=>g.fallback); rows.push(Object.assign({id:'',g,no:'',v:q(m.area),unit:'ตร.ม.',lay:g?'':x41T(L.name)+' (ยังไม่ผูก BOQ ไม่นับ)'},base)); } });
@@ -12165,8 +12198,8 @@ function x41Build(M,proj){
   const S=[], merge=[], put=(r,o,h)=>{ S[r-1]={h,c:o}; }, blank=(o,a,b,s)=>{ for(let i=a;i<=b;i++)if(!o[i])o[i]={v:'',s}; };
   put(1,{1:{v:'สรุปความคืบหน้า เทียบกับ BOQ'+(proj?' — '+proj:''),s:{f:2}}});
   put(2,{1:{v:'นับถึงวันที่',s:{f:1}},2:{v:x41Ser(M.E),s:{f:4,n:5,a:'left'}}});
-  put(4,{1:{v:'ทั้งโครงการ (BOQ = ร้อยละ 100)',s:{f:1}}});
-  { const o={1:hd('ที่'),2:hd('รายการ'),5:hd('หน่วย'),6:hd('ตาม BOQ'),7:hd('ทำแล้ว'),8:hd('ร้อยละ'),9:hd('คงเหลือ'),10:{v:'หมายเหตุ',s:{f:1}}}; blank(o,2,4,{b:1,g:1}); put(5,o); merge.push('B5:D5'); }
+  put(4,{1:{v:r51Scope?'เฉพาะชั้นที่เลือก (ปริมาณของชั้นที่เลือก = ร้อยละ 100)':'ทั้งโครงการ (BOQ = ร้อยละ 100)',s:{f:1}}});
+  { const o={1:hd('ที่'),2:hd('รายการ'),5:hd('หน่วย'),6:hd(r51Scope?'ทั้งหมด':'ตาม BOQ'),7:hd('ทำแล้ว'),8:hd('ร้อยละ'),9:hd('คงเหลือ'),10:{v:'หมายเหตุ',s:{f:1}}}; blank(o,2,4,{b:1,g:1}); put(5,o); merge.push('B5:D5'); }
   let r=6; const pctRef=[], D2='"<="&$B$2', tall=t=>Math.max(16,Math.ceil(String(t).length/36)*15), t2=v=>`TEXT(${v},"#,##0.00")`;
   const line=(no,name,unit,Q,done,note,bold)=>{ const s=bold?{f:1,g:1}:{}, o={1:c(no,Object.assign({a:'center'},s)),2:c(name,Object.assign({w:1},s)),5:c(unit,Object.assign({a:'center'},s)),6:Q.f?f(Q.f,Q.v,Object.assign({n:1},s)):c(Q.v,Object.assign({n:1},s)),7:f(done.f,done.v,Object.assign({n:1},s)),
       8:f(done.p||`IF(F${r}>0,MIN(1,G${r}/F${r}),0)`,Q.v>0?Math.min(1,(done.cap==null?done.v:done.cap)/Q.v):0,Object.assign({n:6},s,{f:1})),9:f(done.rem||`MAX(0,F${r}-G${r})`,P(Math.max(0,Q.v-(done.cap==null?done.v:done.cap))),Object.assign({n:1},s))};
@@ -12184,7 +12217,7 @@ function x41Build(M,proj){
   });
   if(M.acc.length){ r++; put(r++,{1:{v:'ขึ้นผนังและของประกอบ — ถือว่าเสร็จพร้อมห้อง จึงแสดงเฉพาะปริมาณ',s:{f:1}}});
     { const o={1:hd('ที่'),2:hd('รายการ'),5:hd('หน่วย'),6:hd('ตาม BOQ'),7:hd('ตามแบบ')}; blank(o,2,4,{b:1,g:1}); put(r,o); merge.push(`B${r}:D${r}`); r++; }
-    M.acc.forEach(it=>{ const o={1:c(M.num(it),{a:'center'}),2:c(it.name||'-',{w:1}),5:c((it.unit||'').trim(),{a:'center'}),6:c(P(parseFloat(it.qty)||0)||'',{n:1}),7:c(P(pqSum(it))||'',{n:1})}; blank(o,2,4,{b:1}); put(r,o,tall(it.name)); merge.push(`B${r}:D${r}`); r++; }); }
+    M.acc.forEach(it=>{ const o={1:c(M.num(it),{a:'center'}),2:c(it.name||'-',{w:1}),5:c((it.unit||'').trim(),{a:'center'}),6:c(r51Scope?'':P(parseFloat(it.qty)||0)||'',{n:1}),7:c(P(pqSum(it))||'',{n:1})}; blank(o,2,4,{b:1}); put(r,o,tall(it.name)); merge.push(`B${r}:D${r}`); r++; }); }
   r++; put(r++,{1:{v:'แยกตามชั้น (ร้อยละของแต่ละชั้น คิดจากปริมาณของชั้นนั้น)',s:{f:1}}});
   const h=r, NC=2+M.groups.length*3, F0=h+2, F1=F0+M.floors.length-1, h1={1:hd('ชั้น')}, h2={1:hd('')};
   M.groups.forEach((g,i)=>{ const k=2+i*3; h1[k]=hd(g.label); h1[k+1]=hd(''); h1[k+2]=hd(''); merge.push(`${L(k)}${h}:${L(k+2)}${h}`); h2[k]=hd(`ทั้งชั้น\n(${g.unit})`); h2[k+1]=hd(`ทำแล้ว\n(${g.unit})`); h2[k+2]=hd('ร้อยละ'); });
@@ -12199,7 +12232,7 @@ function x41Build(M,proj){
     note(o,N.length?f(N.join('&'),NV.join(''),{}):c('',{}),n); put(n,o); });
   { const n=F1+1, o={1:c('รวม',{f:1,g:1,b:2,a:'center'})}, s={f:1,g:1,b:2};
     M.groups.forEach((g,i)=>{ const k=2+i*3, R=x=>`${L(x)}${F0}:${L(x)}${F1}`; o[k]=f(`SUM(${R(k)})`,P(tot[i][0]),Object.assign({n:1},s)); o[k+1]=f(`SUM(${R(k+1)})`,P(tot[i][1]),Object.assign({n:1},s)); const p=S[pctRef[i]-1]; o[k+2]=f(`H${pctRef[i]}`,p.c[8].v,Object.assign({n:6},s)); });
-    note(o,c('ร้อยละแถวรวมคิดจาก BOQ',{g:1,b:2}),n); put(n,o); }
+    note(o,c(r51Scope?'ร้อยละแถวรวมคิดจากชั้นที่เลือก':'ร้อยละแถวรวมคิดจาก BOQ',{g:1,b:2}),n); put(n,o); }
   for(let i=0;i<S.length;i++)if(!S[i])S[i]=null;
   const W=Array(NE-1).fill(13).concat(44);
   // ── แผ่นรายละเอียด ──
@@ -12664,7 +12697,8 @@ renderLayerBar(); redraw();
       ['✏️','แก้ข้อมูล','ห้อง พื้นที่ วันที่',()=>{ go(m); if(document.body.classList.contains('side-hidden'))toggleSide(); }],
       ...(r42Mk(m.id)?[['⬡','แก้กรอบ','',()=>{ go(m); r42EdStart(m.id); }]]:[]),
       ['📷','แนบรูป','',()=>{ go(m); addPhoto(m.id); }],0,
-      ['↔','ย้ายไปหมวดอื่น','',()=>{ go(m); openMove(m.id); }],['🔗','ยุบรวมกับจุดอื่น','',()=>{ go(m); openMerge(m.id); }],0,
+      ['↔','ย้ายไปหมวดอื่น','',()=>{ go(m); openMove(m.id); }],['🔗','ยุบรวมกับจุดอื่น','',()=>{ go(m); openMerge(m.id); }],
+      ...(m.extraShapes&&m.extraShapes.length?[['✂','แยกออกจากกัน',`${1+m.extraShapes.length} กรอบ`,()=>{ go(m); openSplit(m.id); }]]:[]),0,
       ['🗑','ลบจุดนี้','',()=>{ pushHistory(); delMk(m.id); },false,'d']]];
   }
   function open(e){
@@ -12796,6 +12830,284 @@ async function ppnFillBook(z,path,M,set){
   return x39Zip(files);
 }
 function ppnFillSave(){ const a=document.createElement('a'); a.href=URL.createObjectURL(ppnOut.blob); a.download=ppnOut.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+// ══════ rev 50: แยกจุดที่ยุบรวมไว้ ══════
+// ตอนยุบรวม เก็บข้อมูลเดิมของแต่ละจุดไว้ที่ base.parts เรียงตามกรอบ (n = จำนวนกรอบของจุดนั้น) · รูปไม่เก็บซ้ำ จำแค่ว่าเป็นรูปไหน
+const r50Ph=p=>{ p=String(p); const k=p.length>>1; return p.length+':'+p.slice(k,k+32); }, r50R=v=>Math.round((+v||0)*100)/100;
+function r50Parts(m){
+  if(m.parts)return m.parts;
+  const c=Object.assign({},m,{n:frShapes(m).length,ph:(m.photos||[]).map(r50Ph),no:mkNo(m),items:mkItems(m)}); ['shape','extraShapes','photos','parts'].forEach(k=>delete c[k]);
+  return [JSON.parse(JSON.stringify(c))];
+}
+function r50Sum(P){ // ชื่อห้องและวันที่ที่ได้จากการยุบรวม (กติกาเดียวกับ doMerge)
+  const d=k=>P.map(p=>p[k]).filter(Boolean).sort();
+  return {note:[...new Set(P.map(p=>p.note).filter(Boolean))].join(' + '),start:d('start')[0]||'',end:d('end').pop()||''};
+}
+function r50Size(s){ const P=s?r42Pts(s):null; if(!P||!/^(poly|rect)$/.test(s.type))return 0; let a=0; P.forEach((p,i)=>{ const q=P[(i+1)%P.length]; a+=p.x*q.y-q.x*p.y; }); return Math.abs(a)/2; }
+let r50=null;   // {id,T,u:[{fr:[ลำดับกรอบ],p:ข้อมูลเดิม|null,a,s,e,on}],open}
+const r50Cut=()=>r50.u.filter((x,i)=>i&&x.on), r50Rest=()=>r50R(r50.T-r50Cut().reduce((s,x)=>s+(+x.a||0),0));
+function r50Units(m){ // จุดที่จำข้อมูลเดิมไว้ = คืนทั้งจุด · ไม่มีข้อมูลเดิม = กรอบละจุด แบ่งพื้นที่ตามขนาดกรอบ
+  const F=frShapes(m), W=F.map(r50Size), S=W.reduce((a,b)=>a+b,0), T=parseFloat(m.area)||0, u=[]; let i=0;
+  const P=m.parts&&m.parts.length>1?m.parts:[];
+  P.forEach(p=>{ const fr=[]; for(let k=0;k<p.n&&i<F.length;k++)fr.push(i++); if(fr.length)u.push({fr,p,a:p.area||'',s:p.start||'',e:p.end||''}); });
+  for(;i<F.length;i++)u.push({fr:[i],p:null,a:T&&S?String(r50R(T*W[i]/S)):'',s:m.start||'',e:m.end||''});
+  return u;
+}
+function r50Nos(m){ // เลขที่จะได้: เลขเดิมถ้ายังว่าง ไม่งั้นต่อท้ายหมวด
+  mkNoFill(); const used=new Set(markups.filter(x=>x.layer===m.layer).map(x=>x.no)); let mx=Math.max(...used);
+  const cut=r50Cut(); cut.forEach(x=>{ x.no=0; if(x.p&&x.p.layer===m.layer&&x.p.no&&!used.has(x.p.no)){ x.no=x.p.no; used.add(x.no); mx=Math.max(mx,x.no); } });
+  cut.forEach(x=>{ if(!x.no)x.no=++mx; });
+}
+async function openSplit(id){
+  const m=markups.find(x=>x.id===id); if(!m||frShapes(m).length<2)return;
+  const u=r50Units(m); if(u.length<2){ delete m.parts; return openSplit(id); }
+  r50={id,T:parseFloat(m.area)||0,u,open:-1}; r50Draw(); showOverlay('r50Overlay');
+  if(!pdfDoc)return;
+  try{ const c=await renderPageToCanvas(m.page,1.5); if(!r50||r50.id!==id)return; r50.img=c.toDataURL('image/jpeg',.8); r50Draw(); }catch(e){ console.warn('r50 plan',e); }
+}
+function r50Close(){ r50=null; document.getElementById('r50Overlay').style.display='none'; }
+function r50Svg(m){
+  const F=frShapes(m), A=F.flatMap(s=>r42Pts(s)||[]), X=A.map(p=>p.x), Y=A.map(p=>p.y), W=m.canvasW||dc.width, H=m.canvasH||dc.height;
+  const x0=Math.min(...X), y0=Math.min(...Y), w=Math.max(...X)-x0, h=Math.max(...Y)-y0, g=Math.max(w,h)*.06, vw=w+g*2, vh=h+g*2, fs=Math.max(vw/22,vh/14);
+  return `<svg viewBox="${x0-g} ${y0-g} ${vw} ${vh}" role="img" aria-label="แตะกรอบที่จะแยก">${r50.img?`<image href="${r50.img}" width="${W}" height="${H}" preserveAspectRatio="none"/>`:''}`
+    +r50.u.map((x,i)=>x.fr.map(k=>{ const P=r42Pts(F[k])||[]; if(!P.length)return ''; const xs=P.map(p=>p.x), ys=P.map(p=>p.y), c=i&&x.on?'#ea580c':'#2563eb', area=r50Size(F[k])>0, cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+      return `<g data-i="${i}"><polygon points="${P.map(p=>p.x+','+p.y).join(' ')}" fill="${area?c:'none'}" fill-opacity=".32" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${cx}" y="${cy}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${i+1}</text></g>`; }).join('')).join('')+'</svg>';
+}
+function r50Draw(){
+  const m=markups.find(x=>x.id===r50.id); if(!m)return r50Close(); r50Nos(m); const L=layerNo(m.layer), code=n=>/^(plan|deliv)$/.test(m.layer)?n:`${L}.${n}`, ls=document.querySelector('#r50Body .ls'), y=ls?ls.scrollTop:0;
+  document.getElementById('r50Title').textContent=`✂ แยกจุด ${mkCode(m)} · ${frShapes(m).length} กรอบ`;
+  const name=(x,i)=>x.p?`${i+1}. จุดเดิม ${prEsc(code(x.p.no))}${x.fr.length>1?` (${x.fr.length} กรอบ)`:''}`:`กรอบ ${i+1}`;
+  document.getElementById('r50Body').innerHTML=`<div id="r50Svg">${r50Svg(m)}</div><div class="bt"><button type="button" onclick="r50All(true)">เลือกทุกกรอบ</button><button type="button" onclick="r50All(false)">ไม่เลือกเลย</button></div><div class="ls">`
+    +r50.u.map((x,i)=>!i?`<div class="r"><span>${name(x,i)}<small>อยู่ที่ ${prEsc(mkCode(m))} เหมือนเดิม</small></span><b id="r50Rest"></b><small>ตร.ม. ที่เหลือ</small></div>`
+      :`<div class="r"><label><input type="checkbox" data-i="${i}" data-k="on" ${x.on?'checked':''}><span>${name(x,i)}<small>${x.on?`แยกเป็นจุด ${prEsc(code(x.no))}`:`อยู่กับ ${prEsc(mkCode(m))}`}${x.p&&x.p.note?' · '+prEsc(x.p.note):''}</small></span></label>${x.on?`<input type="number" inputmode="decimal" min="0" step="0.01" value="${prEsc(x.a)}" data-i="${i}" data-k="a" aria-label="พื้นที่ ตร.ม. กรอบ ${i+1}"><button type="button" data-o="${i}">วันที่</button>`:''}</div>`
+      +(x.on&&r50.open===i?`<div class="d"><label>วันเริ่ม<input type="date" value="${prEsc(x.s)}" data-i="${i}" data-k="s"></label><label>วันเสร็จ<input type="date" value="${prEsc(x.e)}" data-i="${i}" data-k="e"></label></div>`:'')).join('')
+    +'</div><div id="r50Msg" aria-live="polite"></div>';
+  document.querySelector('#r50Body .ls').scrollTop=y; r50Info();
+}
+function r50All(on){ r50.u.forEach(x=>x.on=on); r50Draw(); }
+function r50Info(){
+  const cut=r50Cut(), rest=r50Rest(), T=r50.T, e=document.getElementById('r50Msg'); let bad='';
+  if(!cut.length)bad='แตะกรอบที่จะแยกออกก่อน';
+  else if(T&&cut.some(x=>!(+x.a>0)))bad='ใส่พื้นที่ของกรอบที่เลือกให้ครบ';
+  else if(T&&rest<=0)bad=`พื้นที่ที่แยกออกรวมกันต้องน้อยกว่ายอดเดิม ${fmtQ(T)} ตร.ม.`;
+  document.getElementById('r50Rest').textContent=T&&rest>0?fmtQ(rest):'–';
+  e.className=bad?'bad':''; e.textContent=bad||(T?`รวมทุกจุดเท่ายอดเดิม ${fmtQ(T)} ตร.ม.`:'จุดนี้ยังไม่ได้ใส่พื้นที่')+(cut.some(x=>!x.p)?' · พื้นที่ที่แอปแบ่งให้เป็นค่าประมาณตามขนาดกรอบ ตรวจก่อนกดแยก':'');
+  return !bad;
+}
+function r50Go(){
+  const m=markups.find(x=>x.id===r50.id); if(!m)return r50Close(); if(!r50Info())return;
+  r50Nos(m); const {T,u}=r50, cut=r50Cut(), keep=u.filter((x,i)=>!i||!x.on), F=frShapes(m), its=mkItems(m), rest=r50Rest();
+  pushHistory();
+  const known=u.filter(x=>x.p).map(x=>x.p), allP=r50Sum(known), P=keep.filter(x=>x.p).map(x=>x.p), nowP=r50Sum(P);
+  // ปริมาณ BOQ: จำค่าเดิมไว้ = ใช้ค่าเดิม (ปรับตามพื้นที่ถ้าแก้) · ไม่มีค่าเดิม = ตามสัดส่วนพื้นที่ · ที่เหลืออยู่กับจุดเดิม รวมแล้วเท่าเดิม
+  const got=cut.map(()=>[]), left=[];
+  its.forEach(it=>{
+    const Q=parseFloat(it.qty)||0, old=p=>p.items.find(y=>y.id===it.id), sumP=known.reduce((s,p)=>s+(old(p)?parseFloat(old(p).qty)||0:0),0);
+    let q=cut.map(x=>{ if(x.p){ const o=old(x.p); if(!o)return null; const a0=parseFloat(x.p.area)||0; return sumP?(parseFloat(o.qty)||0)*(a0&&+x.a?+x.a/a0:1)*Q/sumP:0; } return T?Q*(+x.a||0)/T:0; });
+    const s=q.reduce((a,b)=>a+(b||0),0), k=s>Q&&s?Q/s:1; q=q.map(v=>v==null?null:r50R(v*k));
+    q.forEach((v,i)=>{ if(v!=null)got[i].push({id:it.id,qty:v?String(v):'',locked:it.locked}); });
+    const r=r50R(Q-q.reduce((a,b)=>a+(b||0),0)), mine=keep.some(x=>!x.p||old(x.p));
+    if(r>0||mine)left.push({id:it.id,qty:r>0?String(r):'',locked:it.locked});
+  });
+  const has=(ps,h)=>ps.some(p=>p.ph.includes(h)), fresh=cut.map((x,i)=>{
+    const p=x.p, sh=x.fr.map(k=>F[k]), c=JSON.parse(JSON.stringify(Object.assign({},m,{photos:[],parts:undefined,shape:null,extraShapes:[]})));
+    if(p&&p.layer===m.layer)['stroke','fill','opacity','width','hatch'].forEach(k=>{ if(p[k]!==undefined)c[k]=p[k]; });
+    return Object.assign(c,{id:Date.now()+Math.random(),no:x.no,shape:sh[0],extraShapes:sh.slice(1),note:p?p.note||'':'',start:x.s,end:x.e,area:+x.a>0?String(r50R(x.a)):'',item:'',items:got[i],photos:p?(m.photos||[]).filter(h=>p.ph.includes(r50Ph(h))):[]});
+  });
+  const outP=cut.filter(x=>x.p).map(x=>x.p), sh=keep.flatMap(x=>x.fr).sort((a,b)=>a-b).map(k=>F[k]);
+  m.shape=sh[0]; m.extraShapes=sh.slice(1); if(T)m.area=String(rest); m.items=left; m.item='';
+  if(outP.length){ ['note','start','end'].forEach(k=>{ if((m[k]||'')===allP[k])m[k]=nowP[k]; }); m.photos=(m.photos||[]).filter(h=>{ h=r50Ph(h); return has(P,h)||!has(outP,h); }); }   // แก้เองหลังยุบรวม = คงค่าที่แก้
+  if(m.parts&&P.length>1)m.parts=P; else delete m.parts;
+  markups.splice(markups.indexOf(m)+1,0,...fresh); selId=m.id; r50Close();
+  redraw(); renderList(); renderLayerBar(); renderProgress(); renderInsights(); try{Autosave.mark();}catch(_){}
+  r31Toast(`แยก ${mkCode(m)} แล้ว ได้จุดเพิ่ม ${fresh.map(mkCode).join(', ')}`,doUndo);
+}
+(function(){
+  document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#r50Overlay .mkpop{max-width:560px}
+#r50Svg svg{display:block;width:100%;height:auto;max-height:36vh;background:#fff;border-radius:8px}
+#r50Svg g[data-i]:not([data-i="0"]){cursor:pointer}
+#r50Svg text{font-weight:700;fill:#111;stroke:#fff;stroke-width:3px;paint-order:stroke;vector-effect:non-scaling-stroke;font-family:Sarabun,sans-serif}
+#r50Body{font-size:15px}
+#r50Body small{display:block;font-size:13px;color:var(--text2)}
+#r50Body .bt{display:flex;gap:8px;margin:8px 0}
+#r50Body button{flex:1;min-height:44px;padding:0 10px;font:inherit;font-weight:600;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px;cursor:pointer}
+#r50Body .ls{max-height:34vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+#r50Body .r{display:grid;grid-template-columns:minmax(0,1fr) 104px 78px;align-items:center;gap:8px;min-height:54px;padding:4px 10px;border-bottom:1px solid var(--border)}
+#r50Body .r b{text-align:right}
+#r50Body .r label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#r50Body .r input[type=checkbox]{width:22px;height:22px;flex:none}
+#r50Body .r input[type=number],#r50Body .d input{width:100%;min-height:42px;padding:0 8px;font:inherit;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px}
+#r50Body .d{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 10px 10px;border-bottom:1px solid var(--border)}
+#r50Msg{padding:10px 2px 6px}
+#r50Msg.bad{font-weight:700}
+.r50-split{width:100%;min-height:40px;margin:6px 0;font:inherit;font-size:14px;font-weight:600;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px;cursor:pointer}`}));
+  const B=document.getElementById('r50Body');
+  B.addEventListener('input',e=>{ const d=e.target.dataset; if(!d.k)return; const x=r50.u[d.i]; if(d.k==='on'){ x.on=e.target.checked; r50Draw(); }else{ x[d.k]=e.target.value; r50Info(); } });
+  B.addEventListener('click',e=>{ const o=e.target.closest('[data-o]'), g=e.target.closest('g[data-i]'); if(o){ r50.open=r50.open===+o.dataset.o?-1:+o.dataset.o; r50Draw(); } else if(g&&+g.dataset.i){ const x=r50.u[g.dataset.i]; x.on=!x.on; r50Draw(); } });
+})();
+
+// ══════ rev 50: โทนสีของโหมดมืด — จำแยกแต่ละเครื่อง · รายงานที่พิมพ์ไม่เปลี่ยน ══════
+const R50_TONE={
+  black:['#0a0a0a','#121212','#222222','#2e2e2e','#454545','#f1f1f1','#d6d6d6','#f5f5f5','#b3b3b3','#050505','#3a3a3a','#808080'],
+  gray:['#2b2d31','#36393e','#43474d','#50555c','#6a7078','#ffc562','#eeb04a','#ffffff','#d0d4da','#222427','#b9622f','#8d949d']
+};
+let r50Tone='blue';
+function r50ToneCss(){
+  const el=document.getElementById('r50tone'), c=R50_TONE[r50Tone]; el.media=r32Dark&&c?'all':'not all'; if(!c)return;
+  el.textContent=`:root{${['bg','bg2','bg3','border','border2','accent','accent2','text','text2'].map((k,i)=>`--${k}:${c[i]}`).join(';')};--sb-track:${c[3]};--sb-thumb:${c[11]}}
+body:not(.dw-on) .cwrap{background:${c[9]}}
+.insight-wrap{background:var(--bg2)!important}
+.hbtn.dw-go{background:${c[10]}!important;border-color:${c[10]}!important}
+.pill.active,.ask-opt.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.r32-sw:not(.on){background:${c[11]}}
+.ask-btns button.pri,.c42 .f button.pri{background:var(--accent);border-color:var(--accent)}
+.s42 h4,#r42Ed button{background:var(--accent)}
+.ask-opt input{accent-color:var(--accent)}
+#r33Pop .r.cur{background:color-mix(in srgb,var(--accent) 20%,var(--bg2));box-shadow:inset 4px 0 var(--accent)}`;
+}
+function r50SetTone(t){ r50Tone=t; try{localStorage.setItem('fmTone',t);}catch(_){} r32SetDark(true); }
+document.head.appendChild(Object.assign(document.createElement('style'),{id:'r50tone'}));
+r32SetDark=(function(prev){ return function(){ const r=prev.apply(this,arguments); r50ToneCss(); return r; }; })(r32SetDark);
+try{ r50Tone=localStorage.getItem('fmTone')||'blue'; }catch(_){}
+{ const i=document.querySelector(`input[name=r50tone][value="${r50Tone}"]`); if(i)i.checked=true; }
+r50ToneCss();
+// ══════ rev 51: ส่งงานแยกชั้น — รายงาน / เอ็กเซลเฉพาะชั้น · เซฟเฉพาะชั้นให้คนอื่นมาร์กแล้วรวมกลับ ══════
+// r51Scope = แผ่นที่กำลังคิดยอด (null = ทุกแผ่น) ตั้งเฉพาะช่วงคำนวณรายงานหรือเอ็กเซล แล้วล้างทันที
+let r51Scope=null;
+const r51On=pg=>!r51Scope||r51Scope.has(+pg);
+function r51With(sc,fn){ const o=r51Scope; r51Scope=sc; try{ return fn(); }finally{ r51Scope=o; } }
+function r51Floors(){ // [{label,pages}] ตามลำดับแผ่น
+  const o=[], M={}, n=Math.max(frSheetCount(),...markups.map(m=>m.page||1));
+  for(let pg=1;pg<=n;pg++){ const k=frFloorLabel(pg); if(!M[k])o.push(M[k]={label:k,pages:[]}); M[k].pages.push(pg); }
+  return o;
+}
+const r51Set=ls=>ls?new Set(r51Floors().filter(f=>ls.includes(f.label)).flatMap(f=>f.pages)):null;   // null = ทุกชั้น
+const r51Name=ls=>'เฉพาะ'+ls.map((l,i)=>i&&/^ชั้น /.test(l)&&/^ชั้น /.test(ls[0])?l.slice(5):l).join(', ');
+pqSum=(function(prev){ return function(it){ return r51Scope?(it&&it.pq?Object.keys(it.pq).reduce((s,k)=>s+(r51On(k)?pqGet(it,k):0),0):0):prev(it); }; })(pqSum);
+r37Qty=(function(prev){ return function(it){ // ปริมาณของชั้นที่เลือก · ยังไม่ได้แยกรายชั้น = ใช้ได้เฉพาะ BOQ ที่ผูกกับแผ่นเดียว
+  if(!r51Scope)return prev(it); if(pqHas(it))return pqSum(it);
+  const P=frIsOwnBoq(boqOf(it.id))?parsePages(boqOf(it.id).pages):[]; return P.length&&r51On(P[0])?prev(it):0;
+}; })(r37Qty);
+r37DoneMap=(function(prev){ return function(cut,lk){ if(!r51Scope)return prev(cut,lk); const k=markups; try{ markups=k.filter(m=>r51On(m.page)); return prev(cut,lk); }finally{ markups=k; } }; })(r37DoneMap);
+r29Over=(function(prev){ return function(){ return prev.apply(this,arguments).filter(o=>r51On(o.pg)); }; })(r29Over);
+r37NoteLines=(function(prev){ return function(items,keys,cut,num){ return prev(r51Scope?[]:items,keys,cut,num); }; })(r37NoteLines);   // เทียบแบบกับ BOQ มีความหมายเฉพาะทั้งโครงการ
+function r51FrTog(l,on){ const all=r51Floors().map(f=>f.label), s=new Set(frSel.floors||all); on?s.add(l):s.delete(l); frSel.floors=s.size===all.length?null:all.filter(x=>s.has(x)); renderFloorPick(); }
+function r51List(sel,fn){ // รายการชั้นให้ติ๊ก (sel = null คือทุกชั้น)
+  return r51Floors().map(f=>{ const ms=wmk().filter(m=>f.pages.includes(m.page)); return `<label class="fr-ck r51ck"><input type="checkbox" data-fl="${prEsc(f.label)}" ${!sel||sel.includes(f.label)?'checked':''} onchange="${fn}(this.dataset.fl,this.checked)"> ${prEsc(f.label)} <small style="color:var(--text2)">· ${ms.length?`${ms.length} จุด · ${fmtQ(ms.reduce((s,m)=>s+(parseFloat(m.area)||0),0))} ตร.ม.`:'ยังไม่มีงาน'}</small></label>`; }).join('');
+}
+
+// ── หน้าต่างกลาง: เอ็กเซลเฉพาะชั้น / เซฟเฉพาะชั้น / รวมงานรายชั้น ──
+let r51=null;
+function r51Open(title,go,fn){ document.getElementById('r51Title').textContent=title; const b=document.getElementById('r51Go'); b.textContent=go; b.onclick=fn; showOverlay('r51Overlay'); }
+function r51Close(){ r51=null; document.getElementById('r51Overlay').style.display='none'; }
+const r51Body=(html,bad)=>{ document.getElementById('r51Body').innerHTML=html+(bad?`<div class="fr-err">⚠ ${bad}</div>`:''); document.getElementById('r51Go').disabled=!!bad; };
+const r51Down=(blob,name)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name.trim().replace(/[\\/:*?"<>|]+/g,' '); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); };
+
+// ── ข: เอ็กเซลเฉพาะชั้น ──
+exportExcel=(function(prev){ return function(){
+  if(!wmk().length||r51Floors().length<2)return prev();
+  r51={sel:null}; r51XlDraw(); r51Open('📗 ส่งออกเอ็กเซลความคืบหน้า','⬇ ส่งออกเอ็กเซล',()=>{
+    const ls=r51.sel; r51Close(); if(!ls)return prev();
+    try{ const p=(document.getElementById('projName').value||'').trim(), t=r51Name(ls); r51With(r51Set(ls),()=>r51Down(x41Build(x41Model(),(p+' '+t).trim()),'ความคืบหน้า '+p+' '+t+'.xlsx')); }
+    catch(e){ console.warn('r51 xlsx',e); alert('ส่งออกไม่สำเร็จ — ลองกดอีกครั้ง'); } });
+}; })(exportExcel);
+function r51XlTog(l,on){ const all=r51Floors().map(f=>f.label), s=new Set(r51.sel||all); on?s.add(l):s.delete(l); r51.sel=s.size===all.length?null:all.filter(x=>s.has(x)); r51XlDraw(); }
+function r51XlDraw(){ const S=r51Set(r51.sel); r51Body(`<span class="fr-lbl" style="margin-top:0">เลือกชั้นที่จะส่ง</span>${r51List(r51.sel,'r51XlTog')}<div class="sc-note" style="margin-top:8px">${r51.sel?'ร้อยละคิดจากปริมาณของชั้นที่เลือก · ':''}แก้ในเอ็กเซลแล้วนำเข้ากลับได้ ชั้นที่ไม่อยู่ในไฟล์ไม่เปลี่ยน</div>`,
+  r51.sel&&!r51.sel.length?'ติ๊กอย่างน้อยหนึ่งชั้น':S&&!wmk().some(m=>S.has(m.page))?'ชั้นที่เลือกยังไม่มีงาน':''); }
+
+// ── ค1: เซฟงานเฉพาะชั้น ──
+let r51Part=null, r51Got={};   // r51Part = ไฟล์ที่เปิดอยู่เป็นงานเฉพาะชั้น · r51Got = ลายเซ็นจุดที่รวมเข้ามาล่าสุดของแต่ละชั้น
+const r51Work=m=>!isPlanMk(m)&&!isDelivMk(m);
+function r51Sig(m){ // เนื้อหาของจุดที่คนมาร์กแก้ได้ → เลขสั้นๆ ไว้เทียบว่าถูกแก้หรือยัง
+  const s=JSON.stringify([m.layer,m.page,frShapes(m).map(x=>[x.type,(r42Pts(x)||[]).map(p=>[Math.round(p.x),Math.round(p.y)])]),m.note||'',m.start||'',m.end||'',+m.area||0,mkItems(m).map(x=>[x.id,+x.qty||0]).sort(),(m.photos||[]).map(r50Ph),m.cause||'',m.expect||'']);
+  let h=5381; for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0; return h.toString(36)+s.length.toString(36);
+}
+const r51Sigs=ms=>Object.fromEntries(ms.map(m=>[m.id,r51Sig(m)]));
+buildProjectData=(function(prev){ return function(){ const d=prev.apply(this,arguments); if(r51Part)d.part=r51Part; if(Object.keys(r51Got).length)d.got51=r51Got; return d; }; })(buildProjectData);
+applyProjectData=(function(prev){ return async function(d){ r51Part=(d&&d.part)||null; r51Got=(d&&d.got51)||{}; return prev.apply(this,arguments); }; })(applyProjectData);
+async function r51Pdf(pages){ // แบบเฉพาะชั้น: แผ่นอื่นเป็นหน้าว่าง เลขแผ่นจึงไม่เลื่อน
+  const src=await PDFLib.PDFDocument.load(pdfData,{ignoreEncryption:true}), out=await PDFLib.PDFDocument.create(), n=src.getPageCount();
+  const idx=pages.filter(p=>p<=n).map(p=>p-1), got=await out.copyPages(src,idx);
+  for(let i=0;i<n;i++){ const k=idx.indexOf(i); if(k>=0)out.addPage(got[k]); else { const z=src.getPage(i).getSize(); out.addPage([z.width,z.height]); } }
+  const u=await out.save({useObjectStreams:true}); return u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength);
+}
+function openPartSave(){
+  if(r51Part){ saveProject(); return; }
+  r51={fl:frFloorLabel(pageNum),pdf:!!pdfData}; r51PartDraw(); r51Open('🏢 เซฟงานเฉพาะชั้น','💾 เซฟไฟล์',r51PartGo);
+}
+function r51PartDraw(){
+  r51Body(`<div class="sc-note">ส่งไฟล์นี้ให้คนที่จะมาร์กชั้นนั้น เสร็จแล้วเอากลับมาที่เมนู ไฟล์ › รวมงานรายชั้น</div>`
+    +r51Floors().map(f=>{ const n=markups.filter(m=>r51Work(m)&&f.pages.includes(m.page)).length; return `<label class="fr-ck r51ck"><input type="radio" name="r51fl" data-fl="${prEsc(f.label)}" ${f.label===r51.fl?'checked':''} onchange="r51.fl=this.dataset.fl"> ${prEsc(f.label)} <small style="color:var(--text2)">· ${n?n+' จุด':'ยังไม่มีงาน'}</small></label>`; }).join('')
+    +(pdfData?`<label class="fr-ck r51ck" style="margin-top:8px"><input type="checkbox" ${r51.pdf?'checked':''} onchange="r51.pdf=this.checked"> ใส่แบบ PDF ของชั้นนี้ไปด้วย</label>`:''));
+}
+async function r51PartGo(){
+  const f=r51Floors().find(x=>x.label===r51.fl), pdf=r51.pdf; if(!f)return; r51Close(); setBusy(`กำลังเซฟ ${f.label}…`);
+  try{
+    const P=new Set(f.pages), d=JSON.parse(JSON.stringify(buildProjectData(false)));
+    d.markups=d.markups.filter(m=>P.has(m.page)&&!isDelivMk(m)); d.meeting=[]; d.delivs=[]; delete d.got51; d.pageNum=f.pages[0];
+    d.part={floor:f.label,pages:f.pages,at:new Date().toISOString(),base:r51Sigs(markups.filter(m=>r51Work(m)&&P.has(m.page)))};
+    if(pdf&&pdfData){ d.pdf=ab2b64(await r51Pdf(f.pages)); d.pdfOmitted=false; }
+    r51Down(new Blob([JSON.stringify(d)],{type:'application/json'}),`${d.projName||'markup'}-${f.label}.json`); r23Toast(`เซฟ ${f.label} แล้ว ${d.markups.filter(r51Work).length} จุด`);
+  }catch(e){ console.warn('r51 part',e); alert('เซฟเฉพาะชั้นไม่สำเร็จ ข้อมูลในแอปยังเหมือนเดิม\n\n'+(pdf?'ลองใหม่โดยไม่ติ๊ก "ใส่แบบ PDF" แล้วส่งไฟล์แบบแยกไปแทน':e.message)); }
+  finally{ setBusy(''); }
+}
+
+// ── ค2: รวมงานรายชั้น — แทนที่งานทั้งชั้นด้วยงานจากไฟล์ ชั้นอื่นไม่เปลี่ยน ──
+async function openPartMerge(inp){
+  const fs=[...inp.files]; inp.value=''; if(!fs.length)return; const L=[], err=[]; setBusy('กำลังอ่านไฟล์…');
+  for(const f of fs){ try{ const d=JSON.parse(await f.text()); if(!d.part||!Array.isArray(d.part.pages)||!Array.isArray(d.markups))throw new Error('ไม่ใช่ไฟล์ที่กด "เซฟงานเฉพาะชั้น"'); L.push(r51Check(d,f.name)); }catch(e){ err.push(`${f.name}: ${e instanceof SyntaxError?'อ่านไฟล์ไม่ได้':e.message}`); } }
+  setBusy(''); if(!L.length){ alert('รวมไม่ได้ ข้อมูลในแอปยังเหมือนเดิม\n\n'+err.join('\n')); return; }
+  L.forEach((x,i)=>{ if(L.slice(0,i).some(y=>y.on&&y.fl===x.fl))x.on=false; }); r51={L,err}; r51Open('📥 รวมงานรายชั้นเข้าโครงการนี้','รวม',r51MergeGo); r51MergeDraw();
+}
+function r51Check(d,file){
+  const P=new Set(d.part.pages), fl=d.part.floor, base=d.part.base||{}, got=r51Got[fl]||{}, cur=markups.filter(m=>r51Work(m)&&P.has(m.page)), inc=d.markups.filter(m=>r51Work(m)&&P.has(m.page));
+  const C=new Map(cur.map(m=>[m.id,m])), I=new Map(inc.map(m=>[m.id,m])), A=ms=>ms.reduce((s,m)=>s+(parseFloat(m.area)||0),0), ids=new Set(poItems.map(i=>String(i.id))), warn=[];
+  const same=(a,b)=>a&&b&&r51Sig(a)===r51Sig(b), clash=cur.filter(m=>{ const s=r51Sig(m); return s!==base[m.id]&&s!==got[m.id]&&!same(m,I.get(m.id)); });
+  const back=inc.filter(m=>base[m.id]&&!C.has(m.id)), lost=inc.filter(m=>mkItems(m).some(x=>!ids.has(String(x.id)))), out=d.markups.filter(m=>r51Work(m)&&!P.has(m.page)), wrong=(d.projName||'').trim()!==document.getElementById('projName').value.trim()||d.part.pages.some(p=>frFloorLabel(p)!==fl);
+  if(wrong)warn.push(`ชื่อโครงการหรือชื่อชั้นไม่ตรงกับโครงการนี้ (ไฟล์มาจาก "${d.projName||'ไม่มีชื่อ'}") ตรวจก่อนติ๊กรวม`);
+  if(clash.length)warn.push(`โครงการนี้มี ${clash.length} จุดที่เพิ่มหรือแก้หลังเซฟไฟล์ออกไป ถ้ารวมจะถูกแทนที่: ${clash.map(mkCode).join(', ')}`);
+  if(back.length)warn.push(`มี ${back.length} จุดที่ลบไปแล้วในโครงการนี้ แต่ยังอยู่ในไฟล์ จะกลับมา`);
+  if(lost.length)warn.push(`มี ${lost.length} จุดติ๊กรายการ BOQ ที่ไม่มีในโครงการนี้ รวมแล้วต้องติ๊กใหม่`);
+  if(out.length)warn.push(`มี ${out.length} จุดอยู่นอกชั้นนี้ จะไม่ถูกรวม`);
+  return {d,file,fl,P,cur,inc,warn,on:!wrong&&!clash.length,n0:cur.length,n1:inc.length,a0:A(cur),a1:A(inc),add:inc.filter(m=>!C.has(m.id)).length,edit:inc.filter(m=>C.has(m.id)&&!same(m,C.get(m.id))).length,del:cur.filter(m=>!I.has(m.id)).length};
+}
+function r51MergeDraw(){
+  const on=r51.L.filter(x=>x.on), dup=on.find((x,i)=>on.findIndex(y=>y.fl===x.fl)!==i);
+  r51Body(`<div class="sc-note">งานของชั้นที่ติ๊กจะถูกแทนที่ด้วยงานจากไฟล์ ชั้นอื่นไม่เปลี่ยน</div>`+r51.L.map((x,i)=>`<div class="r51f${x.warn.length?' w':''}"><label class="fr-ck r51ck"><input type="checkbox" ${x.on?'checked':''} onchange="r51.L[${i}].on=this.checked;r51MergeDraw()"> <b>${prEsc(x.fl)}</b><span>${x.n0} → ${x.n1} จุด<br>${fmtQ(x.a0)} → ${fmtQ(x.a1)} ตร.ม.</span></label>
+    <small>เพิ่ม ${x.add} จุด · แก้ ${x.edit} จุด · ${x.del?`<b>หายไป ${x.del} จุด</b>`:'ไม่มีจุดหาย'} · ${prEsc(x.file)}</small>${x.warn.map(w=>`<div class="r51w">⚠ ${prEsc(w)}</div>`).join('')}</div>`).join('')
+    +(r51.err.length?`<div class="r51w">อ่านไม่ได้: ${r51.err.map(prEsc).join(' · ')}</div>`:''),!on.length?'ติ๊กอย่างน้อยหนึ่งชั้น':dup?`ติ๊ก ${prEsc(dup.fl)} ไว้สองไฟล์ เลือกไฟล์เดียว`:'');
+  document.getElementById('r51Go').textContent=`รวม ${on.length} ชั้น`;
+}
+function r51MergeGo(){
+  const on=r51.L.filter(x=>x.on); if(!on.length)return; r51Close(); mkNoFill(); pushHistory(); let ren=0;
+  on.forEach(({d,fl,P})=>{
+    const cur=markups.filter(m=>r51Work(m)&&P.has(m.page)), no=new Map(cur.map(m=>[m.id,m])), ids=new Set(poItems.map(i=>String(i.id)));
+    const inc=JSON.parse(JSON.stringify(d.markups.filter(m=>r51Work(m)&&P.has(m.page)))), keep=markups.filter(m=>!no.has(m.id)), have=new Set(keep.map(m=>m.id));
+    (d.layers||[]).forEach(l=>{ if(!ALL_LAYERS.some(x=>x.key===l.key)&&inc.some(m=>m.layer===l.key)){ LAYERS.push(l); ALL_LAYERS.splice(0,ALL_LAYERS.length,...LAYERS,PLAN_LAYER,DELIV_LAYER,ISSUE_LAYER); } });
+    // เลขจุดเดิมคงไว้ · จุดใหม่ใช้เลขจากไฟล์ถ้ายังว่าง ไม่งั้นต่อท้ายหมวด
+    const used={}, U=k=>used[k]||(used[k]=new Set(keep.filter(m=>m.layer===k).map(m=>m.no)));
+    inc.forEach(m=>{ if(have.has(m.id))m.id=Date.now()+Math.random(); m.photos=m.photos||[]; m.items=mkItems(m).filter(x=>ids.has(String(x.id))); m.item=''; const o=no.get(m.id); m._w=m.no; m.no=0; if(o&&o.layer===m.layer&&!U(m.layer).has(o.no)){ m.no=o.no; U(m.layer).add(m.no); } });
+    inc.forEach(m=>{ if(!m.no&&m._w&&!U(m.layer).has(m._w)){ m.no=m._w; U(m.layer).add(m.no); } });
+    inc.forEach(m=>{ if(!m.no){ m.no=Math.max(0,...U(m.layer))+1; U(m.layer).add(m.no); } if(m._w&&m._w!==m.no)ren++; delete m._w; });
+    const now=new Set(inc.map(m=>m.id)); cur.forEach(m=>{ if(now.has(m.id))return; [...plans.map(p=>p.rows),...meetings.map(t=>t.planSnapshot&&t.planSnapshot.rows)].forEach(R=>(R||[]).forEach(r=>{ if(r.mkId===m.id)r.mkId=null; })); });
+    markups=[...keep,...inc]; r51Got[fl]=r51Sigs(inc); if(inc.some(isIssueMk)&&!featIssue){ featIssue=true; applyFeat(); }
+    const w=d.dw||{}; Object.keys(w.scopes||{}).forEach(L=>P.forEach(pg=>{ if(w.scopes[L][pg])(dw.scopes[L]=dw.scopes[L]||{})[pg]=w.scopes[L][pg]; }));   // ขอบเขตของโหมดงานรายวัน
+    (w.photos||[]).forEach(p=>{ if(P.has(p.page)&&!dw.photos.some(q=>q.id===p.id))dw.photos.push(p); });
+  });
+  selId=null; buildSwatches(); redraw(); renderList(); renderLayerBar(); renderProgress(); renderInsights(); updateSideTitle(); try{Autosave.mark();}catch(_){}
+  r31Toast(`รวม ${on.map(x=>x.fl).join(', ')} แล้ว${ren?` · เลขจุดเปลี่ยน ${ren} จุดเพราะซ้ำกับชั้นอื่น`:''}`,doUndo);
+}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+#r51Overlay .mkpop{max-width:540px}
+.r51ck{min-height:40px;font-size:15px!important}
+.r51ck input{width:20px!important;height:20px;flex:none}
+.r51ck small{font-size:13px}
+.r51f{border:1px solid var(--border2);border-radius:8px;padding:6px 12px 10px;margin-top:8px;font-size:15px}
+.r51f.w{border-color:var(--accent)}
+.r51f span{margin-left:auto;text-align:right;font-size:14px}
+.r51f small{font-size:13px;color:var(--text2)}
+.r51w{margin-top:6px;font-size:14px;line-height:1.5;color:var(--text);background:color-mix(in srgb,#f4a726 18%,var(--bg2));border-radius:6px;padding:6px 9px}
+#r51Go:disabled{opacity:.5}`}));
 </script>
 </body>
 </html>
