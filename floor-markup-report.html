@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 51</title>
+<title>Floor Markup Report · rev 52</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -764,7 +764,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#2f9c83"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#a8161d"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#ed1c24"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#a7a9ac"/></svg>
-    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 51</span>
+    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 52</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -5935,13 +5935,13 @@ function toggleAppCal(){
 function drawMarkupOnCtx(x,m,idx){ drawMarkupShape(x,m,idx,{}); }
 
 // render one PDF page to an offscreen canvas (with grayscale if enabled)
-async function renderPageToCanvas(pg,scale){
+async function renderPageToCanvas(pg,scale,color){   // color = สีตามแบบเสมอ ไม่สนใจสวิตช์แบบสีเทา
   const page=await pdfDoc.getPage(pg);
   const vp=page.getViewport({scale});
   const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
   const cx=c.getContext('2d');
   await page.render({canvasContext:cx,viewport:vp}).promise;
-  if(grayscale){const img=cx.getImageData(0,0,c.width,c.height),d=img.data;for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;}cx.putImageData(img,0,0);}
+  if(grayscale&&!color){const img=cx.getImageData(0,0,c.width,c.height),d=img.data;for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=d[i+1]=d[i+2]=g;}cx.putImageData(img,0,0);}
   return c;
 }
 
@@ -6536,7 +6536,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 51';
+const APP_REV='rev 52';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -9989,11 +9989,9 @@ if(frSel.cropMain===undefined)frSel.cropMain=true; // ตัดกรอบช�
 if(frSel.quality===undefined)frSel.quality='high';
 const frKeyCache={};
 async function frKeyImage(pg){
-  const g=grayscale; grayscale=false;               // คีย์แปลนใช้สีตามแบบเสมอ แม้จะตั้งให้แสดงแบบขาวดำ
-  try{ const page=await pdfDoc.getPage(pg), w1=page.getViewport({scale:1}).width;
-    const KQ=frQ(); const c=await renderPageToCanvas(pg,Math.max(.5,Math.min(3,KQ.kpx/w1)));
-    const u=c.toDataURL('image/jpeg',KQ.kq); c.width=c.height=0; return u;
-  }finally{ grayscale=g; }
+  const page=await pdfDoc.getPage(pg), w1=page.getViewport({scale:1}).width, KQ=frQ();   // คีย์แปลนใช้สีตามแบบเสมอ แม้จะตั้งให้แสดงแบบขาวดำ
+  const c=await renderPageToCanvas(pg,Math.max(.5,Math.min(3,KQ.kpx/w1)),true);
+  const u=c.toDataURL('image/jpeg',KQ.kq); c.width=c.height=0; return u;
 }
 const _r25SheetImg=frSheetImage;
 frSheetImage=async function(pg,o){
@@ -10033,8 +10031,7 @@ async function frCropBox(pg){
   if(frCropCache[pg]!==undefined)return frCropCache[pg];
   let box=null;
   try{
-    const g=grayscale; grayscale=false; let c;
-    try{ const page=await pdfDoc.getPage(pg), w1=page.getViewport({scale:1}).width; c=await renderPageToCanvas(pg,700/w1); }finally{ grayscale=g; }
+    const page=await pdfDoc.getPage(pg), w1=page.getViewport({scale:1}).width, c=await renderPageToCanvas(pg,700/w1,true);
     const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data; c.width=c.height=0;
     const dark=(x,y)=>{ const i=(y*W+x)*4; return (0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])<170; };
     const colF=(x,y0,y1)=>{ let n=0; for(let y=y0;y<y1;y++)if(dark(x,y))n++; return n/(y1-y0); };
@@ -13108,6 +13105,17 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .r51f small{font-size:13px;color:var(--text2)}
 .r51w{margin-top:6px;font-size:14px;line-height:1.5;color:var(--text);background:color-mix(in srgb,#f4a726 18%,var(--bg2));border-radius:6px;padding:6px 9px}
 #r51Go:disabled{opacity:.5}`}));
+// ══════ rev 52: ตัวเลขในรายงาน A3 / A4 ชัดขึ้น — สีเข้ม ใหญ่ขึ้น ไม่หนา (ช่องสะสมกับสัปดาห์นี้กึ่งหนา) ══════
+window.__FR_KEY_CSS+=`
+.mx td.n{color:#1d2228}.mx td.n small{color:#374151;line-height:1.25}
+.mx td.cu,.mx td.nw,.mx tr.grand td.n{font-weight:600}.mx tr.grand td.n small{font-weight:400}
+.mx td.rm,.mx td.rm small{color:#8a2a0a}.mx td.nw,.mx td.nw small{color:#15803d}
+.fitw>.mx:not(.sm):not(.acc):not(:has(th.grp:nth-of-type(5))) td.n{font-size:10.5pt;padding-top:1.5mm;padding-bottom:1.5mm}
+.fitw>.mx:not(.sm):not(.acc):not(:has(th.grp:nth-of-type(5))) td.n small{font-size:9pt}
+.bk-fill>.mx:not(:has(th.grp:nth-of-type(4))) td.n{font-size:10pt;padding-top:1.5mm;padding-bottom:1.5mm}
+.bk-fill>.mx:not(:has(th.grp:nth-of-type(4))) td.n small{font-size:8pt}
+.side td.n{color:#1d2228}.side .fitw td.n,.side .fitw .mx.sm td.n{font-size:9.4pt}.side .fitw .mx.sm td.n small{font-size:8.2pt}
+.side td.cur,.side td.nw{color:#15803d}.side .mx.sm td.rm{color:#8a2a0a}`;
 </script>
 </body>
 </html>
