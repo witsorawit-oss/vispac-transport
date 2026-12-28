@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 47</title>
+<title>Floor Markup Report · rev 49</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -763,7 +763,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#f4a726"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#f4a726" opacity=".5"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#f4a726"/></svg>
-    Markup Report <span class="rev-tag">rev 47</span>
+    Markup Report <span class="rev-tag">rev 49</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -805,6 +805,7 @@ input.ro{opacity:.75;pointer-events:none}
           <button type="button" onclick="closeMenus();openPrintPick()">📄 รายงานประจำเดือนแบบเดิม</button>
           <button type="button" onclick="closeMenus();openFloorQty()">📊 ปริมาณรายชั้น</button>
           <button type="button" onclick="closeMenus();exportExcel()">📗 ส่งออกเอ็กเซลความคืบหน้า</button>
+          <button type="button" onclick="closeMenus();openPpn()">📘 ส่งออก PPN</button>
           <button type="button" onclick="closeMenus();document.getElementById('x41In').click()">📥 นำเข้าเอ็กเซลความคืบหน้าที่แก้แล้ว</button>
           <input type="file" id="x41In" accept=".xlsx" style="display:none" onchange="x41Import(this)">
           <button type="button" onclick="closeMenus();openDashboard()">📊 สรุปภาพรวม</button>
@@ -1295,7 +1296,9 @@ const pmk=pid=>markups.filter(m=>isPlanMk(m)&&(pid==null||m.planId===pid));     
 const dmk=()=>markups.filter(isDelivMk);                                         // markup ของใบส่งงาน
 // เลข markup รันแยกตามชั้นงาน — งานเทปรับพื้น 1,2,3… / งานติดตั้ง 1,2,3… / แผนงาน / ใบส่งงาน ต่างชุดกัน
 // (เดิมรันรวมทั้งโครงการ ทำให้งานติดตั้งจุดแรกอาจเป็น #18 ซึ่งอ่านแล้วสับสนเวลาส่งเอกสาร)
-const mkNo=m=>m?markups.filter(x=>x.layer===m.layer).indexOf(m)+1:0;
+// rev 48: เลขเก็บติดกับจุด (m.no) ลบหรือย้ายจุดอื่นแล้วเลขไม่เลื่อน · ไฟล์เก่าที่ยังไม่มีเลข = ใช้เลขที่เห็นอยู่เดิม
+function mkNoFill(){ const mx={}; markups.forEach(m=>{ if(m.no>(mx[m.layer]||0))mx[m.layer]=m.no; }); markups.forEach(m=>{ if(!m.no)m.no=mx[m.layer]=(mx[m.layer]||0)+1; }); }
+const mkNo=m=>{ if(!m)return 0; if(!m.no)mkNoFill(); return m.no||0; };
 // โลโก้บริษัท — เก็บเป็น data URL ในไฟล์โครงการ ใช้ในหัวกระดาษของเอกสารที่พิมพ์ทุกชนิด
 let logoData='';
 function pickLogo(input){
@@ -4347,7 +4350,7 @@ function revisePlan(){ // แก้เป็นแผนใหม่: คัด�
   const idMap={};
   pmk(base.id).forEach(m=>{
     const c=JSON.parse(JSON.stringify(m));
-    c.id=Date.now()+Math.random(); c.planId=np.id;
+    c.id=Date.now()+Math.random(); c.planId=np.id; delete c.no;
     idMap[m.id]=c.id;
     markups.push(c);
   });
@@ -5342,7 +5345,8 @@ function doMove(to){
     m.planId=null;
   }
   if(isDelivMk(m)&&to!=='deliv'){ m.delivId=null; m.hatch=undefined; }
-  // ตั้งค่าของชั้นใหม่
+  // ตั้งค่าของชั้นใหม่ — ได้เลขต่อท้ายของหมวดใหม่
+  if(m.layer!==to){ delete m.no; markups=[...markups.filter(x=>x!==m),m]; }
   m.layer=to;
   m.zone=layerZone(to);
   // คงสีเดิมของ markup ไว้ — สีคือสิ่งที่ผู้ใช้เลือกเองตอนวาด และใช้อ้างอิงกับรูปถ่าย/เอกสารที่ส่งไปแล้ว
@@ -5761,6 +5765,7 @@ async function applyProjectData(d,opt){
   if(d.planLayerVisible!==undefined)PLAN_LAYER.visible=d.planLayerVisible;
   markups=d.markups||[];
   markups.forEach(m=>{m.zone=layerZone(m.layer);if(m.planId===undefined)m.planId=null;}); // ไฟล์เก่า: บังคับประเภทงานให้ตรงชั้นงาน
+  mkNoFill();
   if(d._pdfBuf){ pdfData=d._pdfBuf; await openPdf(pdfData.slice(0)); if(d.pageNum){pageNum=d.pageNum;await renderPage();} }
   else if(d.pdf){ pdfData=b642ab(d.pdf); await openPdf(pdfData.slice(0)); if(d.pageNum){pageNum=d.pageNum;await renderPage();} }
   else if(!opt.quiet&&(d.pdfOmitted||markups.length)){ // ไฟล์เซฟแบบเบา — ข้อมูลครบแต่ไม่มีแบบ
@@ -6502,7 +6507,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 47';
+const APP_REV='rev 49';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -11941,17 +11946,17 @@ function x39Zip(files){
   const T=x39Zip.t||(x39Zip.t=Array.from({length:256},(_,n)=>{ for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1; return n>>>0; }));
   const te=new TextEncoder(), out=[], dir=[]; let pos=0;
   const rec=(sig,f,extra)=>{ const b=new DataView(new ArrayBuffer(f.length*2)); f.forEach((v,i)=>b.setUint16(i*2,v&0xffff,true)); const s=new Uint8Array(4); new DataView(s.buffer).setUint32(0,sig,true); return [s,new Uint8Array(b.buffer),...extra]; };
-  Object.keys(files).forEach(n=>{ const nb=te.encode(n), d=te.encode(files[n]); let c=~0; for(let i=0;i<d.length;i++)c=T[(c^d[i])&255]^(c>>>8); c=~c>>>0; const L=d.length;
+  Object.keys(files).forEach(n=>{ const nb=te.encode(n), d=typeof files[n]==='string'?te.encode(files[n]):files[n]; let c=~0; for(let i=0;i<d.length;i++)c=T[(c^d[i])&255]^(c>>>8); c=~c>>>0; const L=d.length;
     const com=[20,0x800,0,0,0x21,c,c>>>16,L,L>>>16,L,L>>>16,nb.length,0];
     const a=rec(0x04034b50,com,[nb,d]); dir.push(rec(0x02014b50,[20,...com,0,0,0,0,0,pos,pos>>>16],[nb])); a.forEach(x=>{ out.push(x); pos+=x.length; }); });
   let dl=0; const start=pos; dir.forEach(a=>a.forEach(x=>{ out.push(x); dl+=x.length; })); const k=dir.length;
   rec(0x06054b50,[0,0,k,k,dl,dl>>>16,start,start>>>16,0],[]).forEach(x=>out.push(x));
   return new Blob(out,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-function x39Book(sheets){ // sheets: [{name,widths,freeze,filter,titleRow,rows:[{h,c:{คอลัมน์:{v|f,s}}}]}]
+function x39Book(sheets,shared){ // sheets: [{name,widths,freeze,filter,titleRow,rows:[{h,c:{คอลัมน์:{v|f,s}}}]}]
   const FT=['','<b/>','<b/>','<color rgb="FF595959"/>','<color rgb="FF0000FF"/>','<color rgb="FF008000"/>'].map((x,i)=>`<font>${x.startsWith('<b')?x:''}<sz val="${i===2?13:10}"/>${x.startsWith('<c')?x:''}<name val="Tahoma"/></font>`);
   const e=(t,s,c)=>`<${t} style="${s}"><color rgb="FF${c}"/></${t}>`, bd=top=>`<border>${e('left','thin','BFBFBF')}${e('right','thin','BFBFBF')}${top?e('top','medium','7F7F7F'):e('top','thin','BFBFBF')}${e('bottom','thin','BFBFBF')}<diagonal/></border>`;
-  const NF=['','#,##0.00','#,##0','+#,##0.00;-#,##0.00;0.00','#,##0.##','[$-41E]d mmm yyyy','0.0%'], xf=[], key={}, st=s=>{ const k=[s.f||0,s.g||0,s.b||0,s.n||0,s.a||'',s.w||''].join('|'); if(!(k in key)){ key[k]=xf.length; xf.push(`<xf numFmtId="${s.n?163+s.n:0}" fontId="${s.f||0}" fillId="${s.g?2:0}" borderId="${s.b||0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${s.a?` horizontal="${s.a}"`:''}${s.g||s.w?' wrapText="1"':''}/></xf>`); } return key[k]; }; st({});
+  const NF=['','#,##0.00','#,##0','+#,##0.00;-#,##0.00;0.00','#,##0.##','[$-41E]d mmm yyyy','0.0%','dd/mm/yyyy','@'], xf=[], key={}, st=s=>{ const k=[s.f||0,s.g||0,s.b||0,s.n||0,s.a||'',s.w||''].join('|'); if(!(k in key)){ key[k]=xf.length; xf.push(`<xf numFmtId="${s.n?163+s.n:0}" fontId="${s.f||0}" fillId="${s.g?2:0}" borderId="${s.b||0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${s.a?` horizontal="${s.a}"`:''}${s.g||s.w?' wrapText="1"':''}/></xf>`); } return key[k]; }; st({});
   const files={}, W='http://schemas.openxmlformats.org/', X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   sheets.forEach((sh,i)=>{
     const body=sh.rows.map((r,j)=>!r?'':`<row r="${j+1}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${Object.keys(r.c).map(Number).sort((a,b)=>a-b).map(c=>{ const q=r.c[c], a=`r="${x39L(c)}${j+1}" s="${st(q.s||{})}"`, v=q.v;
@@ -11960,11 +11965,18 @@ function x39Book(sheets){ // sheets: [{name,widths,freeze,filter,titleRow,rows:[
   const q=s=>`'${s.name}'!`;
   files['xl/styles.xml']=X+`<styleSheet xmlns="${W}spreadsheetml/2006/main"><numFmts count="${NF.length-1}">${NF.slice(1).map((n,i)=>`<numFmt numFmtId="${164+i}" formatCode="${x39Esc(n)}"/>`).join('')}</numFmts><fonts count="${FT.length}">${FT.join('')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7E6E6"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${bd()}${bd(1)}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xf.length}">${xf.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const R=W+'officeDocument/2006/relationships', P=W+'package/2006/';
-  files['xl/workbook.xml']=X+`<workbook xmlns="${W}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${x39Esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${q(s)}${s.filter.replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${i}">${q(s)}$${s.titleRow}:$${s.titleRow}</definedName>`:'').join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+  files['xl/workbook.xml']=X+`<workbook xmlns="${W}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${x39Esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${sheets.some(s=>s.filter)?'<definedNames>':''}${sheets.map((s,i)=>s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${q(s)}${s.filter.replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${i}">${q(s)}$${s.titleRow}:$${s.titleRow}</definedName>`:'').join('')}${sheets.some(s=>s.filter)?'</definedNames>':''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
   files['xl/_rels/workbook.xml.rels']=X+`<Relationships xmlns="${P}relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${R}/styles" Target="styles.xml"/></Relationships>`;
   files['_rels/.rels']=X+`<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   const M='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   files['[Content_Types].xml']=X+`<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${M}sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${M}worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${M}styles+xml"/></Types>`;
+  if(shared){ // rev 48: ข้อความไว้ใน sharedStrings เหมือนไฟล์ที่เอ็กเซลเซฟเอง (ไฟล์ส่งเข้า PPN)
+    const T=[]; sheets.forEach((_,i)=>{ const n=`xl/worksheets/sheet${i+1}.xml`; files[n]=files[n].replace(/t="inlineStr"><is>(.*?)<\/is>/gs,(_,t)=>`t="s"><v>${T.push(t)-1}</v>`); });
+    files['xl/sharedStrings.xml']=X+`<sst xmlns="${W}spreadsheetml/2006/main" count="${T.length}" uniqueCount="${T.length}">${T.map(t=>`<si>${t}</si>`).join('')}</sst>`;
+    const add=(n,end,x)=>files[n]=files[n].replace(end,()=>x+end);
+    add('xl/_rels/workbook.xml.rels','</Relationships>',`<Relationship Id="rId98" Type="${R}/sharedStrings" Target="sharedStrings.xml"/>`);
+    add('[Content_Types].xml','</Types>',`<Override PartName="/xl/sharedStrings.xml" ContentType="${M}sharedStrings+xml"/>`);
+  }
   return x39Zip(files);
 }
 function x39Link(src,rows){ // แหล่งตัวเลขของรายการ BOQ → {คอลัมน์, เงื่อนไขแถว, สูตร}
@@ -12009,15 +12021,22 @@ async function x39Export(){
   finally{ btn.disabled=false; }
 }
 // ── อ่านไฟล์ .xlsx ──
-async function x39Read(buf,name='ปริมาณรายสี'){ // → {แถวแรก: [{r,c:{A:{v,f}}}]} ของแผ่น "ปริมาณรายสี"
+function x39Unzip(buf){ // → {names, raw(ชื่อ), xml(ชื่อ)}
   const u=new Uint8Array(buf), dv=new DataView(buf); let e=u.length-22; while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--; if(e<0)throw new Error('ไฟล์นี้ไม่ใช่ Excel (.xlsx)');
   const F={}; let p=dv.getUint32(e+16,true); for(let i=dv.getUint16(e+10,true);i>0;i--){ const nl=dv.getUint16(p+28,true), o=dv.getUint32(p+42,true); F[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),n:dv.getUint32(p+20,true),s:o+30+dv.getUint16(o+26,true)+dv.getUint16(o+28,true)}; p+=46+nl+dv.getUint16(p+30,true)+dv.getUint16(p+32,true); }
-  const get=async n=>{ const f=F[n]; if(!f)return null; const d=u.subarray(f.s,f.s+f.n); return new DOMParser().parseFromString(await new Response(f.m?new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')):d).text(),'application/xml'); };
-  const T=(d,t)=>[...d.getElementsByTagNameNS('*',t)], wb=await get('xl/workbook.xml'), rel=await get('xl/_rels/workbook.xml.rels'); if(!wb||!rel)throw new Error('ไฟล์นี้ไม่ใช่ Excel (.xlsx)');
+  const raw=async n=>{ const f=F[n]; if(!f)return null; const d=u.subarray(f.s,f.s+f.n); return f.m?new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):d; };
+  return {names:Object.keys(F),raw,xml:async n=>{ const d=await raw(n); return d&&new DOMParser().parseFromString(new TextDecoder().decode(d),'application/xml'); }};
+}
+async function x39Path(z,name){ // ที่อยู่ของแผ่นงานในไฟล์
+  const T=(d,t)=>[...d.getElementsByTagNameNS('*',t)], wb=await z.xml('xl/workbook.xml'), rel=await z.xml('xl/_rels/workbook.xml.rels'); if(!wb||!rel)throw new Error('ไฟล์นี้ไม่ใช่ Excel (.xlsx)');
   const s=T(wb,'sheet').find(x=>x.getAttribute('name')===name); if(!s)throw new Error(`ไม่พบแผ่นงานชื่อ "${name}" ในไฟล์นี้`);
   const id=[...s.attributes].find(a=>/(^|:)id$/.test(a.name)&&a.name!=='sheetId').value, t=T(rel,'Relationship').find(x=>x.getAttribute('Id')===id).getAttribute('Target');
-  const txt=n=>T(n,'t').filter(x=>x.parentNode.localName!=='rPh').map(x=>x.textContent).join(''), ss=await get('xl/sharedStrings.xml'), SS=ss?T(ss,'si').map(txt):[];
-  return T(await get(t.startsWith('/')?t.slice(1):'xl/'+t),'row').map(r=>({r:+r.getAttribute('r'),c:Object.fromEntries(T(r,'c').map(c=>{ const ty=c.getAttribute('t'), v=T(c,'v')[0]; return [c.getAttribute('r').replace(/\d+/,''),{v:ty==='inlineStr'?txt(c):v?(ty==='s'?SS[+v.textContent]:v.textContent):'',f:T(c,'f').length>0}]; }))}));
+  return t.startsWith('/')?t.slice(1):'xl/'+t;
+}
+async function x39Read(buf,name='ปริมาณรายสี'){ // → {แถวแรก: [{r,c:{A:{v,f}}}]} ของแผ่น "ปริมาณรายสี"
+  const z=x39Unzip(buf), T=(d,t)=>[...d.getElementsByTagNameNS('*',t)], path=await x39Path(z,name);
+  const txt=n=>T(n,'t').filter(x=>x.parentNode.localName!=='rPh').map(x=>x.textContent).join(''), ss=await z.xml('xl/sharedStrings.xml'), SS=ss?T(ss,'si').map(txt):[];
+  return T(await z.xml(path),'row').map(r=>({r:+r.getAttribute('r'),c:Object.fromEntries(T(r,'c').map(c=>{ const ty=c.getAttribute('t'), v=T(c,'v')[0]; return [c.getAttribute('r').replace(/\d+/,''),{v:ty==='inlineStr'?txt(c):v?(ty==='s'?SS[+v.textContent]:v.textContent):'',f:T(c,'f').length>0}]; }))}));
 }
 function x39Parse(raw){ // แถวใน Excel → แถวของแอป + ข้อผิดพลาดที่ต้องแก้ก่อน
   const nz=s=>String(s).replace(/\s+/g,''), h=raw.find(r=>Object.values(r.c).some(c=>nz(c.v)==='แผ่นที่')), rows=[], err=[]; if(!h)throw new Error('ไม่พบหัวตาราง — ใช้ไฟล์ที่ส่งออกจากแอปนี้');
@@ -12669,6 +12688,114 @@ renderLayerBar(); redraw();
   window.addEventListener('wheel',close,{capture:true,passive:true}); window.addEventListener('resize',close); window.addEventListener('blur',close);
 })();
 
+</script>
+<div class="mkpop-overlay" id="ppnOverlay" style="display:none">
+  <div class="mkpop" style="max-width:620px">
+    <div class="mkpop-head"><span>📘 ส่งออก PPN</span></div>
+    <div class="mkpop-body">
+      <label style="display:flex;align-items:center;gap:10px;font-size:16px">ชั้น <select id="ppnFloor" onchange="ppnRender()"></select></label>
+      <div id="ppnInfo"></div>
+    </div>
+    <div class="mkpop-btns">
+      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="document.getElementById('ppnOverlay').style.display='none'">ปิด</button>
+      <button style="flex:1.4;background:var(--bg3);color:var(--text)" onclick="document.getElementById('ppnIn').click()">✔ กรอกความคืบหน้า</button><input type="file" id="ppnIn" accept=".xlsx" style="display:none" onchange="ppnFill(this)">
+      <button class="mkpop-save" style="flex:1.4" id="ppnGo" onclick="ppnExport()">⬇ ส่งออก PPN</button>
+    </div>
+  </div>
+</div>
+<style>
+#ppnFloor{flex:1;min-height:44px;padding:6px 10px;font:inherit;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px}
+#ppnInfo{font-size:15px;line-height:1.55;margin-top:12px}
+#ppnInfo table{width:100%;border-collapse:collapse;margin-bottom:10px}
+#ppnInfo th,#ppnInfo td{border-bottom:1px solid var(--border);padding:7px 6px;text-align:right}
+#ppnInfo th:first-child,#ppnInfo td:first-child{text-align:left}
+#ppnInfo .w{border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin-bottom:10px;max-height:190px;overflow:auto}
+#ppnInfo ul{margin:4px 0 0;padding-left:20px}
+</style>
+<script>
+// ══════ rev 48: ส่งออก PPN — ชั้นละ 1 แผน ออกทั้งชั้นทุกครั้ง · 1 กรอบ = 1 งาน (กรอบที่ติ๊ก BOQ หลายรายการ = รายการละแถว เพราะราคาคนละตัว) ══════
+const PPN_GRP={screed:'งานปรับพื้น',install:'งานติดตั้ง'}, PPN_UNIT={a:['036','ตร.ม.'],m:['017','ม.']}, PPN_WAIT=60;   // งานที่ยังไม่จบ ใส่ 60 วันไปก่อน
+const PPN_COL=[['WBS',9],['Task name',70],['Group Task',14],['Task name (Other)',20],['Start time',13],['Duration',10],['QTY',12],['UnitPrice',11],['Unit Code',10],['Unit Name',11],['Project No.',12]];
+const ppnMs=iso=>Date.parse(iso+'T00:00:00Z');
+function ppnData(fl){ // {rows:[{w,name,start,days,q,price,unit,end,done}] แถวหัวข้อไม่มี q, bad จุดที่ส่งไม่ได้, noPrice, noCode}
+  const E=todayISO(), bad=[], noPrice=new Set(), noCode=new Set(), G=[], days=(a,b)=>(ppnMs(b)-ppnMs(a))/864e5+1, plus=(a,n)=>new Date(ppnMs(a)+(n-1)*864e5).toISOString().slice(0,10);
+  wmk().filter(m=>frFloorLabel(m.page)===fl).sort((a,b)=>layerNo(a.layer)-layerNo(b.layer)||mkNo(a)-mkNo(b)).forEach(m=>{
+    const code=mkCode(m), z=`${fl} โซนที่ ${code}`;
+    if(!m.start){ bad.push(`จุด ${code} ไม่มีวันเริ่ม`); return; }
+    if(m.end&&m.end<m.start){ bad.push(`จุด ${code} วันเสร็จก่อนวันเริ่ม`); return; }
+    const its=mkItems(m).map(x=>({q:x.qty,it:poItems.find(i=>String(i.id)===x.id)})).filter(x=>x.it);
+    (its.length?its:[{q:m.area}]).forEach(({q,it})=>{
+      const nm=it?String(it.name).replace(/\s+/g,' ').trim().replace(/^ค่าแรง\s*/,''):layerZone(m.layer), n=R20_R2(parseFloat(q)||0), price=it?String(it.price==null?'':it.price).replace(/,/g,'').trim():'';
+      if(!(n>0)){ bad.push(`จุด ${code} ไม่มีปริมาณ${it?' ('+nm+')':''}`); return; }
+      if(price===''||!(+price>=0))noPrice.add(it?nm:`จุด ${code} ยังไม่ผูกรายการ BOQ`);
+      const u=PPN_UNIT[pqUnitKind(it?it.unit:'')]||['',String(it.unit).trim()]; if(!u[0])noCode.add(u[1]);
+      let g=G.find(g=>g.k===m.layer); if(!g)G.push(g={k:m.layer,name:`${fl} ${PPN_GRP[m.layer]||layerZone(m.layer)}`,t:[]});
+      const dd=m.end?days(m.start,m.end):PPN_WAIT; g.t.push({name:`${z} ${nm}`,start:m.start,days:dd,last:plus(m.start,dd),q:n,price:+price>=0&&price!==''?+price:'',unit:u,end:m.end,done:isDoneMk(m,E)}); }); });
+  const span=a=>{ const s=a.map(x=>x.start).sort()[0], e=a.map(x=>x.last).sort().pop(); return {start:s,last:e,days:days(s,e)}; }, rows=[];
+  if(G.length){ const p=(document.getElementById('projName').value||'').trim(); rows.push(Object.assign({w:'1',name:`${p} ${fl}`.trim()},span(G.flatMap(g=>g.t))));
+    G.forEach((g,i)=>{ rows.push(Object.assign({w:`1.${i+1}`,name:g.name},span(g.t))); g.t.forEach((t,j)=>rows.push(Object.assign({w:`1.${i+1}.${j+1}`},t))); }); }
+  return {rows,bad,noPrice:[...noPrice],noCode:[...noCode]};
+}
+function openPpn(){
+  const fl=[]; wmk().slice().sort((a,b)=>a.page-b.page).forEach(m=>{ const f=frFloorLabel(m.page); if(!fl.includes(f))fl.push(f); });
+  if(!fl.length){ alert('ยังไม่มีจุดงานให้ส่งออก'); return; }
+  const cur=frFloorLabel(pageNum); document.getElementById('ppnFloor').innerHTML=fl.map(f=>`<option${f===cur?' selected':''}>${prEsc(f)}</option>`).join('');
+  ppnRender(); showOverlay('ppnOverlay');
+}
+function ppnRender(){
+  const D=ppnData(document.getElementById('ppnFloor').value), T=D.rows.filter(r=>r.q), dn=T.filter(r=>r.done).length, sum=a=>a.reduce((s,r)=>s+r.q*(r.price||0),0), H=D.rows.filter(r=>/^1\.\d+$/.test(r.w)), of=h=>T.filter(r=>r.w.startsWith(h.w+'.')), li=a=>`<ul>${a.map(x=>`<li>${prEsc(x)}</li>`).join('')}</ul>`;
+  document.getElementById('ppnInfo').innerHTML=(T.length?`<table><tr><th>กลุ่มงาน</th><th>งาน</th><th>จบแล้ว</th><th>มูลค่า (บาท)</th></tr>${H.map(h=>`<tr><td>${prEsc(h.name)}</td><td>${of(h).length}</td><td>${of(h).filter(r=>r.done).length}</td><td>${fmtQ(sum(of(h)))}</td></tr>`).join('')}<tr><th>รวม</th><th>${T.length}</th><th>${dn}</th><th>${fmtQ(sum(T))}</th></tr></table>`:'')
+    +(D.bad.length?`<div class="w"><b>ไม่ถูกส่งออก ${D.bad.length} รายการ</b> แก้ก่อนแล้วส่งออกใหม่${li(D.bad)}</div>`:'')
+    +(D.noPrice.length?`<div class="w"><b>ยังไม่มีราคาต่อหน่วย</b> ใส่ที่ปุ่ม 📋 รายการ PO ช่อง "บาท" (ใส่ครั้งเดียวใช้ทั้งโครงการ)${li(D.noPrice)}</div>`:'')
+    +(D.noCode.length?`<div class="w"><b>ไม่รู้รหัสหน่วยของ PPN</b> ต้องเติมในไฟล์เอง: ${prEsc(D.noCode.join(', '))}</div>`:'')
+    +`<div>แผนใน PPN ต้องตั้งให้ทำงานทุกวัน วันจบจึงจะตรง<br><b>จบชั้นแล้ว:</b> ใน PPN เข้าเมนู "นำเข้าข้อมูลความคืบหน้า" กด "นำออกไฟล์" แล้วเอาไฟล์นั้นมากด "กรอกความคืบหน้า" ที่นี่ · ลงแล้วจะนำเข้าแผนทับไม่ได้อีก</div>`;
+  document.getElementById('ppnGo').disabled=!T.length;
+}
+function ppnBook(rows){
+  const hd=t=>({v:t,s:{f:1,g:1,b:1,a:'center'}}), c=(v,s)=>({v,s:Object.assign({b:1},s)}), tx={n:8};
+  return x39Book([{name:'Tasks',widths:PPN_COL.map(x=>x[1]),freeze:[2,1],rows:[{c:Object.fromEntries(PPN_COL.map((x,i)=>[i+1,hd(x[0])]))},...rows.map(r=>{ const f=r.q?{}:{f:1};
+    return {c:{1:c(r.w,{n:8,...f}),2:c(r.name,f),3:c(''),4:c(''),5:c(x41Ser(r.start),{n:7,a:'center'}),6:c(String(r.days),{n:8,a:'right'}),7:c(r.q||'',{n:1}),8:c(r.q?r.price:'',{n:1}),9:c(r.q?r.unit[0]:'',tx),10:c(r.q?r.unit[1]:''),11:c('',tx)}}; })]}],true);
+}
+function ppnExport(){
+  try{ const fl=document.getElementById('ppnFloor').value, R=ppnData(fl).rows, p=(document.getElementById('projName').value||'').trim(), a=document.createElement('a');
+    a.href=URL.createObjectURL(ppnBook(R)); a.download=`PPN ${fl} ${p}`.trim().replace(/[\\/:*?"<>|]+/g,' ').replace(/[. ]+$/,'')+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }catch(e){ console.warn('r48 export',e); alert('ส่งออกไม่สำเร็จ — ลองกดอีกครั้ง'); }
+}
+// ══════ rev 49: กรอกความคืบหน้าลงไฟล์ที่นำออกจาก PPN — แก้เฉพาะ Progress date / New Qty / New (%) ของงานที่จบแล้ว ที่เหลือคงเดิมทุกไบต์ ══════
+let ppnOut=null;
+async function ppnFill(inp){
+  const f=inp.files[0]; inp.value=''; if(!f)return; const info=document.getElementById('ppnInfo');
+  try{
+    const buf=await f.arrayBuffer(), SH='Tasks งาน', raw=await x39Read(buf,SH), z=x39Unzip(buf), path=await x39Path(z,SH), nz=t=>String(t==null?'':t).replace(/\s+/g,' ').trim();
+    const M={}; Object.entries((raw[0]||{c:{}}).c).forEach(([c,x])=>M[nz(x.v)]=c);
+    ['task name','Total Qty','Actual Qty','Progress(%)','Progress date','New Qty','New (%)'].forEach(h=>{ if(!M[h])throw new Error(`ไม่พบช่อง "${h}" — ใช้ไฟล์ที่กด "นำออกไฟล์" จากเมนู นำเข้าข้อมูลความคืบหน้า ใน PPN`); });
+    const v=(r,h)=>nz((r.c[M[h]]||{}).v), rows=raw.slice(1).map(r=>({r:r.r,name:v(r,'task name').replace(/^[\d.]+ /,''),T:+v(r,'Total Qty')||0,A:+v(r,'Actual Qty')||0,P:+v(r,'Progress(%)')||0}));
+    const zone=rows.filter(x=>/ โซนที่ \S+ /.test(x.name)); if(!zone.length)throw new Error('ไฟล์นี้ไม่มีงานที่ส่งออกจากแอป (ชื่องานต้องเป็น "ชั้น … โซนที่ …")');
+    const fls=[...new Set(wmk().map(m=>frFloorLabel(m.page)))].filter(fl=>zone.some(x=>x.name.startsWith(fl+' โซนที่ '))), app=new Map(); fls.forEach(fl=>ppnData(fl).rows.filter(t=>t.q).forEach(t=>app.set(nz(t.name),t)));
+    const set=[], bad=[], seen=new Set(); let full=0, wait=0;
+    zone.forEach(x=>{ const t=app.get(x.name), z1=x.name; seen.add(x.name);
+      if(x.P>=0.99995){ full++; return; }
+      if(!t){ bad.push(`${z1} — ไม่พบในแอป`); return; }
+      if(!t.done){ wait++; return; }
+      if(x.P>0||x.A>0){ bad.push(`${z1} — ใน PPN ลงไว้บางส่วนแล้ว`); return; }
+      if(Math.abs(x.T-t.q)>0.005){ bad.push(`${z1} — ปริมาณไม่ตรง PPN ${fmtQ(x.T)} แอป ${fmtQ(t.q)}`); return; }
+      set.push({r:x.r,q:x.T,d:t.end.split('-').reverse().join('/')}); });
+    app.forEach((t,n)=>{ if(t.done&&!seen.has(n))bad.push(`${n} — จบแล้วในแอป แต่ไม่มีในแผน PPN`); });
+    ppnOut=set.length?{blob:await ppnFillBook(z,path,M,set),name:'กรอกแล้ว '+f.name}:null;
+    info.innerHTML=`<div style="margin-bottom:8px"><b>${prEsc(rows.slice(0,2).map(x=>x.name).join(' · แผน '))}</b></div><table><tr><td>กรอก 100% ให้แล้ว</td><td>${set.length} งาน</td></tr><tr><td>ยังไม่จบในแอป เว้นไว้</td><td>${wait} งาน</td></tr><tr><td>PPN เป็น 100% อยู่แล้ว ข้าม</td><td>${full} งาน</td></tr></table>`
+      +(bad.length?`<div class="w"><b>ไม่ได้กรอก ${bad.length} รายการ ต้องตรวจก่อน</b><ul>${bad.map(b=>`<li>${prEsc(b)}</li>`).join('')}</ul></div>`:'')
+      +(ppnOut?`<button type="button" class="mkpop-save" style="width:100%;min-height:46px" onclick="ppnFillSave()">⬇ ดาวน์โหลดไฟล์ที่กรอกแล้ว</button><div style="margin-top:8px">เอาไปนำเข้าที่เมนู "นำเข้าข้อมูลความคืบหน้า" ใน PPN</div>`:'<div>ไม่มีงานให้กรอก</div>');
+  }catch(e){ console.warn('r49 fill',e); ppnOut=null; info.innerHTML=`<div class="w"><b>อ่านไฟล์ไม่ได้</b> ${prEsc(e.message||e)}</div>`; }
+}
+async function ppnFillBook(z,path,M,set){
+  const td=new TextDecoder(), files={}; for(const n of z.names)if(!n.endsWith('/'))files[n]=await z.raw(n);
+  let sh=td.decode(files[path]), ss=td.decode(files['xl/sharedStrings.xml']); const base=(ss.match(/<si[\s>\/]/g)||[]).length, D=[...new Set(set.map(x=>x.d))];
+  const put=(ref,val,t)=>{ let hit=0; sh=sh.replace(new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>.*?</c>)`,'s'),(_,a)=>{ hit=1; return `<c r="${ref}"${a.replace(/ t="[^"]*"/,'')}${t?` t="${t}"`:''}><v>${val}</v></c>`; }); if(!hit)throw new Error('ไม่พบช่อง '+ref); };
+  set.forEach(x=>{ put(M['Progress date']+x.r,base+D.indexOf(x.d),'s'); put(M['New Qty']+x.r,x.q); put(M['New (%)']+x.r,100); });
+  files[path]=sh; files['xl/sharedStrings.xml']=ss.replace('</sst>',()=>D.map(d=>`<si><t>${d}</t></si>`).join('')+'</sst>').replace(/uniqueCount="\d+"/,`uniqueCount="${base+D.length}"`);
+  return x39Zip(files);
+}
+function ppnFillSave(){ const a=document.createElement('a'); a.href=URL.createObjectURL(ppnOut.blob); a.download=ppnOut.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
 </script>
 </body>
 </html>
