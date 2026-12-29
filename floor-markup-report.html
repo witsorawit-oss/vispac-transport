@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 53</title>
+<title>Floor Markup Report · rev 54</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -764,7 +764,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#2f9c83"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#a8161d"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#ed1c24"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#a7a9ac"/></svg>
-    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 53</span>
+    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 54</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6536,7 +6536,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 53';
+const APP_REV='rev 54';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -12745,7 +12745,13 @@ renderLayerBar(); redraw();
 </style>
 <script>
 // ══════ rev 48: ส่งออก PPN — ชั้นละ 1 แผน ออกทั้งชั้นทุกครั้ง · 1 กรอบ = 1 งาน (กรอบที่ติ๊ก BOQ หลายรายการ = รายการละแถว เพราะราคาคนละตัว) ══════
-const PPN_GRP={screed:'งานปรับพื้น',install:'งานติดตั้ง'}, PPN_UNIT={a:['036','ตร.ม.'],m:['017','ม.']}, PPN_WAIT=60;   // งานที่ยังไม่จบ ใส่ 60 วันไปก่อน
+const PPN_GRP={screed:'งานปรับพื้น',install:'งานติดตั้ง'}, PPN_WAIT=60;   // งานที่ยังไม่จบ ใส่ 60 วันไปก่อน
+// rev 54: รหัสหน่วยของ PPN เรียงตามรหัส 001–097 (ชื่อไทย=ชื่ออังกฤษ) จากไฟล์ UnitCode · ชื่อไทยที่ซ้ำกันใช้ PPN_DUP
+const PPN_UNITS='ถุง=BAG|กล่อง=BOX|ขวด=BT|กระป๋อง=CAN|ม้วน=COIL|ถ้วย=CUP|ดรัม=DRUM|โหล=DZ|กรัม=G|แกลลอน=GL|ชั่วโมง=HR|งาน=JOB|กิโลกรัม=KG|ลิตร=L|มิลลิลิตร=ML|เดือน=MTH|เมตร=MTR|มัด=BUNDLE|แพ็ค=PACK|ห่อ=WRAP|รีม=REAMS|คู่=PAIR|อัน=WHICH|ชิ้น=PCS|เส้น=LINE|เล่ม=BOOK|แท่ง=STICK|ด้าม=HANDLE|ตัว=ONE|ถัง=PL|ปี๊ป=BUCKET|ม้วน=ROLL|ชุด=SET|แผ่น=SHT|ผืน=PIECE|ตร.ม.=SQM|ถัง=TANK|งวด=PERIOD|ครั้ง=TIME|ตัน=TON|เที่ยว=TRIP|หลอด=TUBE|หน่วย=UNIT|เหมา=HIRE|เครื่อง=UNIT|วัตต์=WATT|ปี=YEAR|กล่อง=CTN|เมตริกตัน=MT|Licenses|Package|Manday|ตู้=CUPBOARD|ลัง=CRATE|ใบ=BLADE|แผง=PANEL|วัน=DAY|เครดิต=CREDIT|ตลับ=BEARINGS|บาน=BLOOM|ห้อง=ROOM|คน=PERSON|ดอก|ล้อ|รายการ|ตร.ฟ.=SQF|หลัง|ต้น|ลบ.ม.|แปลง|คัน|Bulk|Tank|Flexibag|คิว|ช่อง|ล็อต|ถัง=BUCKET|จุด|กรอบ|ปุ่ม|ฟุต|ป้าย|หัว|หลา|กระสอบ=Sack|รอบ|ท่อน|ตร.ล.|ขา|ชั้น|หลุม|ลูก|โคม|คืน|ดวง=lights|ขั้น'.split('|').map((x,i)=>[String(i+1).padStart(3,'0'),...x.split('=')]), PPN_DUP={'ม้วน':'032','กล่อง':'002','ถัง':'078','bucket':'078'};
+function ppnUnit(u){ // [รหัส, ชื่อ] หรือ undefined ถ้าไม่มีในตาราง
+  const nz=s=>String(s||'').toLowerCase().replace(/[\s.]/g,''), k=nz(u), d=PPN_DUP[k]||{a:'036',m:'017'}[pqUnitKind(u)];
+  return d?PPN_UNITS.find(x=>x[0]===d):PPN_UNITS.find(x=>nz(x[1])===k)||PPN_UNITS.find(x=>nz(x[2])===k);
+}
 const PPN_COL=[['WBS',9],['Task name',70],['Group Task',14],['Task name (Other)',20],['Start time',13],['Duration',10],['QTY',12],['UnitPrice',11],['Unit Code',10],['Unit Name',11],['Project No.',12]];
 const ppnMs=iso=>Date.parse(iso+'T00:00:00Z');
 function ppnData(fl){ // {rows:[{w,name,start,days,q,price,unit,end,done}] แถวหัวข้อไม่มี q, bad จุดที่ส่งไม่ได้, noPrice, noCode}
@@ -12759,7 +12765,7 @@ function ppnData(fl){ // {rows:[{w,name,start,days,q,price,unit,end,done}] แ�
       const nm=it?String(it.name).replace(/\s+/g,' ').trim().replace(/^ค่าแรง\s*/,''):layerZone(m.layer), n=R20_R2(parseFloat(q)||0), price=it?String(it.price==null?'':it.price).replace(/,/g,'').trim():'';
       if(!(n>0)){ bad.push(`จุด ${code} ไม่มีปริมาณ${it?' ('+nm+')':''}`); return; }
       if(price===''||!(+price>=0))noPrice.add(it?nm:`จุด ${code} ยังไม่ผูกรายการ BOQ`);
-      const u=PPN_UNIT[pqUnitKind(it?it.unit:'')]||['',String(it.unit).trim()]; if(!u[0])noCode.add(u[1]);
+      const u=ppnUnit(it?it.unit:'')||['',String(it.unit).trim()]; if(!u[0])noCode.add(u[1]);
       let g=G.find(g=>g.k===m.layer); if(!g)G.push(g={k:m.layer,name:`${fl} ${PPN_GRP[m.layer]||layerZone(m.layer)}`,t:[]});
       const dd=m.end?days(m.start,m.end):PPN_WAIT; g.t.push({name:`${z} ${nm}`,start:m.start,days:dd,last:plus(m.start,dd),q:n,price:+price>=0&&price!==''?+price:'',unit:u,end:m.end,done:isDoneMk(m,E)}); }); });
   const span=a=>{ const s=a.map(x=>x.start).sort()[0], e=a.map(x=>x.last).sort().pop(); return {start:s,last:e,days:days(s,e)}; }, rows=[];
