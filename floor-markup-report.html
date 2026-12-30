@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 55</title>
+<title>Floor Markup Report · rev 56</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -764,7 +764,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#2f9c83"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#a8161d"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#ed1c24"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#a7a9ac"/></svg>
-    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 55</span>
+    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 56</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -953,6 +953,7 @@ input.ro{opacity:.75;pointer-events:none}
 </div>
 
 <input type="file" id="photoIn" accept="image/*" multiple>
+<input type="file" id="r56In" accept="image/*" multiple style="display:none">
 <input type="file" id="poPdfIn" accept="application/pdf" style="display:none">
 
 <div class="side-reopen" onclick="toggleSide()" title="เปิดแถบข้อมูล">⏴</div>
@@ -979,7 +980,6 @@ input.ro{opacity:.75;pointer-events:none}
           <div class="po-pane-tools">
             <button onclick="document.getElementById('poPdfIn').click()" title="เปิดใบเสนอราคาของวิสแพค (PDF)"><b>1</b> เปิดไฟล์ BOQ</button>
             <button onclick="closePoManager();openScan()" title="อ่านตารางวัสดุ/BOQ จากแบบที่โหลดอยู่ ใช้เมื่อไม่มีไฟล์ BOQ แยก"><b>2</b> ดึงจากแบบที่โหลดอยู่</button>
-            <button onclick="closePoManager();openFloorQty()" title="ปริมาณของแต่ละรายการในแต่ละชั้น"><b>3</b> ปริมาณรายชั้น</button>
             <span id="poPgNav" style="display:none">
               <button onclick="poPage(-1)">◀</button>
               <span id="poPgInfo">1/1</span>
@@ -995,7 +995,7 @@ input.ro{opacity:.75;pointer-events:none}
       <div class="po-pane">
         <div class="po-pane-h">
           <span>🧾 ตารางรายการ</span>
-          <div class="po-pane-tools"><button id="poSideBtn" onclick="poSide(document.getElementById('poOverlay').classList.contains('noside'))"></button><button onclick="syncPoToMarkups()" title="เสนอคู่รายการ PO กับพื้นที่ที่ระบายไว้แต่ยังไม่ผูก ให้ตรวจแล้วติ๊กยืนยัน">🔗 จับคู่กับพื้นที่</button><button onclick="addPoItem()">➕ เพิ่มเอง</button></div>
+          <div class="po-pane-tools"><button id="poSideBtn" onclick="poSide(document.getElementById('poOverlay').classList.contains('noside'))"></button><button onclick="closePoManager();openFloorQty()" title="ปริมาณของแต่ละรายการในแต่ละชั้น">📊 ปริมาณรายชั้น</button><button onclick="syncPoToMarkups()" title="เสนอคู่รายการ PO กับพื้นที่ที่ระบายไว้แต่ยังไม่ผูก ให้ตรวจแล้วติ๊กยืนยัน">🔗 จับคู่กับพื้นที่</button><button onclick="addPoItem()">➕ เพิ่มเอง</button></div>
         </div>
         <div class="po-items" id="poItemsList"></div>
       </div>
@@ -1173,7 +1173,7 @@ input.ro{opacity:.75;pointer-events:none}
     <div class="mkpop-head"><span id="r50Title"></span></div>
     <div class="mkpop-body" id="r50Body"></div>
     <div class="mkpop-btns">
-      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="r50Close()">ยกเลิก</button>
+      <button style="flex:1;background:var(--bg3);color:var(--text)" onclick="r56Cancel()">ยกเลิก</button>
       <button class="mkpop-save" style="flex:1.6" onclick="r50Go()">✂ แยก</button>
     </div>
   </div>
@@ -1554,7 +1554,7 @@ function loadPDF(input){
   r.onload=async e=>{
     try{
       pdfData=e.target.result.slice(0);
-      await openPdf(e.target.result);
+      await openPdf(e.target.result); r56Scan(0);
     }catch(err){
       setBusy('');
       alert('เปิดแบบไม่สำเร็จ: '+(err&&err.message||err)+
@@ -1565,7 +1565,7 @@ function loadPDF(input){
   r.readAsArrayBuffer(f);
 }
 async function openPdf(buf){
-  clearCache();
+  clearCache(); scanResult=null; r56On=false; r56Prog('');   // ผลสแกนเป็นของแบบเดิม ใช้กับแบบใหม่ไม่ได้
   setBusy('กำลังเตรียมตัวประมวลผล…');
   await ensureWorkerOk();   // เตือนล่วงหน้าถ้า worker ใช้ไม่ได้ ดีกว่าปล่อยให้ค้างเงียบๆ
   setBusy('กำลังเปิดแบบ…');
@@ -2953,12 +2953,15 @@ async function scanPlan(rescan){
   if(!pdfDoc){alert('อัพโหลดแบบ PDF ก่อน');return;}
   const body=document.getElementById('scanBody');
   body.innerHTML='<div class="po-empty">🔍 กำลังสแกน...</div>';
-  const pages=[];
-  for(let p=1;p<=pdfDoc.numPages;p++){
-    body.innerHTML=`<div class="po-empty">🔍 กำลังสแกนหน้า ${p}/${pdfDoc.numPages}...</div>`;
-    const pg=await pdfDoc.getPage(p);
+  const pages=[], doc=pdfDoc;
+  for(let p=1;p<=doc.numPages;p++){
+    if(r56On)r56Prog(`กำลังอ่านแบบ ${p}/${doc.numPages}`);
+    while(r56On&&rendering)await new Promise(r=>setTimeout(r,150));   // กำลังเปิดแผ่น ให้แผ่นขึ้นก่อน
+    body.innerHTML=`<div class="po-empty">🔍 กำลังสแกนหน้า ${p}/${doc.numPages}...</div>`;
+    const pg=await doc.getPage(p);
     const vp1=pg.getViewport({scale:1});                  // ขนาดหน้า PDF (pt) — ใช้แปลงพิกัดป้าย→canvas ตอนปักหมุด
-    const tc=await pg.getTextContent();
+    const tc=await pg.getTextContent(); if(pdfDoc!==doc)return;   // เปลี่ยนแบบระหว่างสแกน
+    if(r56On&&!pg._r56){ const g=pg.getTextContent; pg._r56=true; pg.getTextContent=function(o){ return o?g.call(pg,o):Promise.resolve(tc); }; }   // จำไว้ให้ขั้นใส่ปริมาณ ไม่ต้องอ่านซ้ำ
     const items=tc.items.filter(i=>i.str&&i.str.trim())
       .map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
     const lines=pdfTextLines(r34Items(tc.items));
@@ -5315,7 +5318,7 @@ async function addSheets(input){
     pdfData=merged;
     await openPdf(merged.slice(0));
     pageNum=before+1;                       // เด้งไปแผ่นแรกที่เพิ่งเพิ่ม
-    await renderPage();
+    await renderPage(); r56Scan(before);
     renderList(); renderProgress();
     alert(`เพิ่ม ${n} แผ่นเรียบร้อย ✓\n\nแบบนี้มี ${before+n} แผ่นแล้ว (แผ่นใหม่คือแผ่นที่ ${before+1}-${before+n})\n`+
           `markup เดิมบนแผ่นที่ 1-${before} ไม่ขยับ\n\nอย่าลืมกด 💾 เซฟ เพื่อเก็บแบบที่รวมแล้วลงไฟล์โครงการ`);
@@ -6536,7 +6539,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 55';
+const APP_REV='rev 56';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -12859,7 +12862,7 @@ function r50Nos(m){ // เลขที่จะได้: เลขเดิม�
 async function openSplit(id){
   const m=markups.find(x=>x.id===id); if(!m||frShapes(m).length<2)return;
   const u=r50Units(m); if(u.length<2){ delete m.parts; return openSplit(id); }
-  r50={id,T:parseFloat(m.area)||0,u,open:-1}; r50Draw(); showOverlay('r50Overlay');
+  r50={id,T:parseFloat(m.area)||0,u,open:-1}; r56Init(m); r50Draw(); showOverlay('r50Overlay');
   if(!pdfDoc)return;
   try{ const c=await renderPageToCanvas(m.page,1.5); if(!r50||r50.id!==id)return; r50.img=c.toDataURL('image/jpeg',.8); r50Draw(); }catch(e){ console.warn('r50 plan',e); }
 }
@@ -12876,16 +12879,17 @@ function r50Draw(){
   document.getElementById('r50Title').textContent=`✂ แยกจุด ${mkCode(m)} · ${frShapes(m).length} กรอบ`;
   const name=(x,i)=>x.p?`${i+1}. จุดเดิม ${prEsc(code(x.p.no))}${x.fr.length>1?` (${x.fr.length} กรอบ)`:''}`:`กรอบ ${i+1}`;
   document.getElementById('r50Body').innerHTML=`<div id="r50Svg">${r50Svg(m)}</div><div class="bt"><button type="button" onclick="r50All(true)">เลือกทุกกรอบ</button><button type="button" onclick="r50All(false)">ไม่เลือกเลย</button>${r55Can(m)?`<button type="button" onclick="r55Run()" title="ไล่ตามลำดับกรอบ ${R55_RATE[m.layer]} ตร.ม. ต่อวัน ไม่เลยวันเสร็จเดิม">🗓 ไล่วันให้</button>`:''}</div><div class="ls">`
-    +r50.u.map((x,i)=>!i?`<div class="r"><span>${name(x,i)}<small>อยู่ที่ ${prEsc(mkCode(m))} เหมือนเดิม${x0.auto?` · ${r55Dm(x0.s)} – ${r55Dm(x0.e)}`:''}</small></span><b id="r50Rest"></b><small>ตร.ม. ที่เหลือ</small></div>`
-      :`<div class="r"><label><input type="checkbox" data-i="${i}" data-k="on" ${x.on?'checked':''}><span>${name(x,i)}<small>${x.on?`แยกเป็นจุด ${prEsc(code(x.no))}`:`อยู่กับ ${prEsc(mkCode(m))}`}${x.p&&x.p.note?' · '+prEsc(x.p.note):''}</small></span></label>${x.on?`<input type="number" inputmode="decimal" min="0" step="0.01" value="${prEsc(x.a)}" data-i="${i}" data-k="a" aria-label="พื้นที่ ตร.ม. กรอบ ${i+1}"><button type="button" data-o="${i}">วันที่</button>`:''}</div>`
-      +(x.on&&r50.open===i?`<div class="d"><label>วันเริ่ม<input type="date" value="${prEsc(x.s)}" data-i="${i}" data-k="s"></label><label>วันเสร็จ<input type="date" value="${prEsc(x.e)}" data-i="${i}" data-k="e"></label></div>`:'')).join('')
+    +r50.u.map((x,i)=>!i?`<div class="r"><span>${name(x,i)}<small>อยู่ที่ ${prEsc(mkCode(m))} เหมือนเดิม${x0.auto?` · ${r55Dm(x0.s)} – ${r55Dm(x0.e)}`:''} · ${r56Stay(m).length} รูป</small></span><b id="r50Rest"></b><small>ตร.ม. ที่เหลือ</small></div>`
+      :`<div class="r"><label><input type="checkbox" data-i="${i}" data-k="on" ${x.on?'checked':''}><span>${name(x,i)}<small>${x.on?`แยกเป็นจุด ${prEsc(code(x.no))}`:`อยู่กับ ${prEsc(mkCode(m))}`}${x.p&&x.p.note?' · '+prEsc(x.p.note):''}</small></span></label>${x.on?`<input type="number" inputmode="decimal" min="0" step="0.01" value="${prEsc(x.a)}" data-i="${i}" data-k="a" aria-label="พื้นที่ ตร.ม. กรอบ ${i+1}"><button type="button" data-o="${i}">วันที่</button><button type="button" data-pp="${i}" class="${x.ph.length+x.nw.length?'has':''}" aria-label="รูปของกรอบ ${i+1}">📷 ${x.ph.length+x.nw.length}</button>`:''}</div>`
+      +(x.on&&r50.open===i?`<div class="d"><label>วันเริ่ม<input type="date" value="${prEsc(x.s)}" data-i="${i}" data-k="s"></label><label>วันเสร็จ<input type="date" value="${prEsc(x.e)}" data-i="${i}" data-k="e"></label></div>`:'')+(x.on&&r50.pp===i?r56Panel(m,x,i):'')).join('')
     +'</div><div id="r55Warn"></div><div id="r50Msg" aria-live="polite"></div>';
   document.querySelector('#r50Body .ls').scrollTop=y; r50Info();
 }
 function r50All(on){ r50.u.forEach(x=>x.on=on); r50Draw(); }
 function r50Info(){
   const cut=r50Cut(), rest=r50Rest(), T=r50.T, e=document.getElementById('r50Msg'); let bad='';
-  if(!cut.length)bad='แตะกรอบที่จะแยกออกก่อน';
+  if(r50.wait)bad='กำลังเตรียมรูป รอสักครู่';
+  else if(!cut.length)bad='แตะกรอบที่จะแยกออกก่อน';
   else if(T&&cut.some(x=>!(+x.a>0)))bad='ใส่พื้นที่ของกรอบที่เลือกให้ครบ';
   else if(T&&rest<=0)bad=`พื้นที่ที่แยกออกรวมกันต้องน้อยกว่ายอดเดิม ${fmtQ(T)} ตร.ม.`;
   r55Info(markups.find(x=>x.id===r50.id));
@@ -12908,14 +12912,15 @@ function r50Go(){
     const r=r50R(Q-q.reduce((a,b)=>a+(b||0),0)), mine=keep.some(x=>!x.p||old(x.p));
     if(r>0||mine)left.push({id:it.id,qty:r>0?String(r):'',locked:it.locked});
   });
-  const has=(ps,h)=>ps.some(p=>p.ph.includes(h)), fresh=cut.map((x,i)=>{
+  const fresh=cut.map((x,i)=>{
     const p=x.p, sh=x.fr.map(k=>F[k]), c=JSON.parse(JSON.stringify(Object.assign({},m,{photos:[],parts:undefined,shape:null,extraShapes:[]})));
     if(p&&p.layer===m.layer)['stroke','fill','opacity','width','hatch'].forEach(k=>{ if(p[k]!==undefined)c[k]=p[k]; });
-    return Object.assign(c,{id:Date.now()+Math.random(),no:x.no,shape:sh[0],extraShapes:sh.slice(1),note:p?p.note||'':x.auto?R55_EST:'',start:x.s,end:x.e,area:+x.a>0?String(r50R(x.a)):'',item:'',items:got[i],photos:p?(m.photos||[]).filter(h=>p.ph.includes(r50Ph(h))):[]});
+    return Object.assign(c,{id:Date.now()+Math.random(),no:x.no,shape:sh[0],extraShapes:sh.slice(1),note:p?p.note||'':x.auto?R55_EST:'',start:x.s,end:x.e,area:+x.a>0?String(r50R(x.a)):'',item:'',items:got[i],photos:r56Of(m,x)});
   });
-  const outP=cut.filter(x=>x.p).map(x=>x.p), sh=keep.flatMap(x=>x.fr).sort((a,b)=>a-b).map(k=>F[k]);
+  const outP=cut.filter(x=>x.p).map(x=>x.p), stay=r56Stay(m), sh=keep.flatMap(x=>x.fr).sort((a,b)=>a-b).map(k=>F[k]);
   m.shape=sh[0]; m.extraShapes=sh.slice(1); if(T)m.area=String(rest); m.items=left; m.item='';
-  if(outP.length){ ['note','start','end'].forEach(k=>{ if((m[k]||'')===allP[k])m[k]=nowP[k]; }); m.photos=(m.photos||[]).filter(h=>{ h=r50Ph(h); return has(P,h)||!has(outP,h); }); }   // แก้เองหลังยุบรวม = คงค่าที่แก้
+  if(outP.length){ ['note','start','end'].forEach(k=>{ if((m[k]||'')===allP[k])m[k]=nowP[k]; }); }   // แก้เองหลังยุบรวม = คงค่าที่แก้
+  m.photos=stay;
   if(keep.some(x=>x.auto)){ const d=k=>keep.map(x=>x[k]).filter(Boolean).sort(); m.start=d('s')[0]; m.end=d('e').pop(); m.note=r55Note(m.note); }
   if(m.parts&&P.length>1)m.parts=P; else delete m.parts;
   markups.splice(markups.indexOf(m)+1,0,...fresh); selId=m.id; r50Close();
@@ -12944,7 +12949,7 @@ function r50Go(){
 .r50-split{width:100%;min-height:40px;margin:6px 0;font:inherit;font-size:14px;font-weight:600;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:8px;cursor:pointer}`}));
   const B=document.getElementById('r50Body');
   B.addEventListener('input',e=>{ const d=e.target.dataset; if(!d.k)return; const x=r50.u[d.i]; if(d.k==='on'){ x.on=e.target.checked; r50Draw(); }else{ x[d.k]=e.target.value; if(d.k!=='a'){ x.d=true; x.auto=false; } r50Info(); } });
-  B.addEventListener('click',e=>{ const o=e.target.closest('[data-o]'), g=e.target.closest('g[data-i]'); if(o){ r50.open=r50.open===+o.dataset.o?-1:+o.dataset.o; r50Draw(); } else if(g&&+g.dataset.i){ const x=r50.u[g.dataset.i]; x.on=!x.on; r50Draw(); } });
+  B.addEventListener('click',e=>{ const o=e.target.closest('[data-o]'), g=e.target.closest('g[data-i]'); if(o){ r50.open=r50.open===+o.dataset.o?-1:+o.dataset.o; r50.pp=-1; r50Draw(); } else if(g&&+g.dataset.i){ const x=r50.u[g.dataset.i]; x.on=!x.on; r50Draw(); } });
 })();
 
 // ══════ rev 50: โทนสีของโหมดมืด — จำแยกแต่ละเครื่อง · รายงานที่พิมพ์ไม่เปลี่ยน ══════
@@ -13221,6 +13226,89 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #r55Warn+#r50Msg{padding-top:6px}
 #r50Svg svg{max-height:28vh}
 #r50Body .ls{max-height:30vh}
+`}));
+// ══════ rev 56: เลือกไฟล์แบบแล้วสแกนให้เองในพื้นหลัง ══════
+let r56On=false, r56Last=null;   // r56Last = ค่าที่ใส่ให้อัตโนมัติรอบก่อน ใช้ดูว่าผู้ใช้แก้แล้วหรือยัง
+function r56Prog(t){ let e=document.getElementById('r56Prog'); if(!e){ e=document.createElement('div'); e.id='r56Prog'; document.body.appendChild(e); } e.textContent=t; e.style.display=t?'block':'none'; }
+const r56One=f=>{ let p=null, d=null; return function(){ if(!p||d!==pdfDoc){ const q=f.apply(this,arguments); d=pdfDoc; p=q; q.finally(()=>{ if(p===q)p=null; }); } return p; }; };   // กดซ้ำระหว่างทำอยู่ = รอรอบเดิม
+scanPlan=r56One(scanPlan); pqAutoFill=r56One(pqAutoFill);
+async function r56Scan(from){ // from = จำนวนแผ่นเดิม (เพิ่มแผ่น) · 0 = เลือกแบบใหม่
+  const doc=pdfDoc; let msg='';
+  try{
+    r56On=true; await scanPlan();
+    if(pdfDoc!==doc||!scanResult)return;
+    if(!from&&drawQty.length&&r56Last&&!markups.length&&JSON.stringify(drawQty)===r56Last.q){   // เลือกผิดไฟล์แล้วเลือกใหม่ ยังไม่ได้แก้อะไร → ล้างค่าของแบบก่อน
+      drawQty=[]; Object.keys(r56Last.f).forEach(p=>{ if(pageFloors[p]===r56Last.f[p])delete pageFloors[p]; });
+    }
+    if(xlRows||(!from&&drawQty.length)){ msg='สแกนแบบเสร็จแล้ว · ตารางปริมาณรายชั้นมีตัวเลขอยู่ก่อน จึงไม่แทนที่ให้ ถ้าเปลี่ยนแบบ กด "อ่านตัวเลขจากแบบ" ที่ 📊 ปริมาณรายชั้น'; return; }
+    r56Prog('กำลังใส่เลขชั้นและปริมาณ');
+    const q0=JSON.parse(JSON.stringify(drawQty)), f0=Object.assign({},pageFloors), src=new Map(poItems.map(it=>[it,[it.src,pqHas(it)]])), ask=askChoice;
+    askChoice=async()=>'keep'; try{ await pqAutoFill(); }finally{ askChoice=ask; }
+    if(pdfDoc!==doc)return;
+    if(/ไม่สำเร็จ/.test(pqMsg||'')){ msg='อ่านตัวเลขจากแบบไม่สำเร็จ กดอ่านเองได้ที่ 📊 ปริมาณรายชั้น'; return; }
+    if(from){ // เพิ่มแผ่น: แผ่นเดิมและรายการที่ผูกไว้แล้วคงเดิมทุกช่อง
+      q0.forEach(o=>{ const d=dqGet(o.id); if(!d){ drawQty.push(o); return; } for(let p=1;p<=from;p++){ if(o.pq&&o.pq[p]!==undefined)d.pq[p]=o.pq[p]; else delete d.pq[p]; } });
+      src.forEach(([s,has],it)=>{ if(s||has)it.src=s; }); pqSyncSrc();
+    }
+    const nf=Object.keys(pageFloors).filter(p=>pageFloors[p]&&pageFloors[p]!==f0[p]), nq=drawQty.length;
+    r56Last={q:JSON.stringify(drawQty),f:Object.fromEntries(nf.map(p=>[p,pageFloors[p]]))};
+    msg=nq||nf.length?`อ่านแบบเสร็จแล้ว · ใส่เลขชั้นให้ ${nf.length} แผ่น จาก ${doc.numPages-from} แผ่น และใส่ปริมาณรายชั้นแล้ว ตรวจได้ที่ 📊 ปริมาณรายชั้น`:'อ่านแบบเสร็จแล้ว · ไม่พบตัวเลขในแบบนี้';
+    if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))renderList();
+    renderProgress(); try{ renderPgSum(); }catch(_){}
+  }catch(e){ console.warn('r56 scan',e); msg='สแกนแบบไม่สำเร็จ กดเองได้ที่ 🔍 สแกนแบบ'; }
+  finally{ if(pdfDoc===doc){ r56On=false; r56Prog(''); if(msg)r31Toast(msg); for(let p=1;p<=doc.numPages;p++)doc.getPage(p).then(g=>{ if(g._r56){ delete g.getTextContent; delete g._r56; } }); } }
+}
+
+// ══════ rev 56: เติมรูปแยกทีละกรอบตอนแยกจุด ══════
+// x.ph = ลำดับรูปเดิมของจุดรวมที่ให้กรอบนี้ · x.nw = รูปที่ถ่าย/แนบใหม่ (บันทึกจริงตอนกดแยก)
+function r56Init(m){ r50.u.forEach(x=>{ x.nw=[]; x.ph=x.p?(m.photos||[]).map((h,k)=>x.p.ph.includes(r50Ph(h))?k:-1).filter(k=>k>=0):[]; }); r50.pp=-1; r50.wait=0; }
+const r56Stay=m=>{ const cut=r50Cut(), keep=r50.u.filter((x,i)=>!i||!x.on); return (m.photos||[]).filter((h,k)=>!cut.some(x=>x.ph.includes(k))||keep.some(x=>x.ph.includes(k))).concat(keep.flatMap(x=>x.nw)); };
+const r56Of=(m,x)=>x.ph.map(k=>m.photos[k]).concat(x.nw);
+function r56Panel(m,x,i){
+  const own=k=>r50.u.findIndex((y,j)=>j&&j!==i&&y.on&&y.ph.includes(k));
+  return `<div class="phs"><small>${(m.photos||[]).length?'แตะเลือกรูปของกรอบ '+(i+1)+' · รูปละ 1 กรอบ':'จุดรวมนี้ไม่มีรูปเดิม'}</small>`
+    +(m.photos||[]).map((h,k)=>{ const o=x.ph.includes(k)?-1:own(k); return `<button type="button" class="${x.ph.includes(k)?'on':o>0?'ot':''}" data-ph="${k}" aria-label="รูปที่ ${k+1}" aria-pressed="${x.ph.includes(k)}"><img src="${h}" alt="">${o>0?`<span>กรอบ ${o+1}</span>`:''}</button>`; }).join('')
+    +x.nw.map((h,k)=>`<button type="button" class="on nw" data-nw="${k}" aria-label="เอารูปใหม่ออก"><img src="${h}" alt=""><span>รูปใหม่ ✕</span></button>`).join('')
+    +`<button type="button" class="add" data-add="${i}">${r50.wait?'กำลังเตรียมรูป…':'📷<br>ถ่าย /<br>แนบรูป'}</button></div>`;
+}
+document.getElementById('r50Body').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pp],[data-ph],[data-nw],[data-add]'); if(!b||!r50)return; const d=b.dataset;
+  if(d.pp){ r50.pp=r50.pp===+d.pp?-1:+d.pp; r50.open=-1; return r50Draw(); }
+  const x=r50.u[r50.pp]; if(!x)return;
+  if(d.add){ document.getElementById('r56In').click(); return; }
+  if(d.nw)x.nw.splice(+d.nw,1);
+  else{ const k=+d.ph, had=x.ph.includes(k); r50.u.forEach(y=>y.ph=y.ph.filter(v=>v!==k)); if(!had)x.ph.push(k); }
+  r50Draw();
+});
+document.getElementById('r56In').addEventListener('change',async function(){
+  const s=r50, x=s&&s.u[s.pp], fs=[...this.files]; this.value=''; if(!x||!fs.length)return;
+  s.wait+=fs.length; r50Draw();
+  for(const f of fs){ try{ x.nw.push(await downscaleImage(f)); }catch(e){ r31Toast('เปิดรูปนี้ไม่ได้: '+f.name); } s.wait--; if(r50===s)r50Draw(); }
+});
+function r56Cancel(){ const n=r50?r50.u.reduce((s,x)=>s+x.nw.length,0):0; if(n&&!confirm(`มีรูปใหม่ ${n} รูปที่ยังไม่ได้บันทึก ปิดแล้วรูปจะหาย\n\nปิดเลยไหม`))return; r50Close(); }
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+/* ══ rev 56 ══ */
+#r56Prog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;pointer-events:none;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:10px;padding:8px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#r50Body .r:has(button){grid-template-columns:minmax(0,1fr) 88px 78px 58px}
+#r50Body .r button.has{border-color:#22a55b;color:var(--green)}
+#r50Body .phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;padding:8px 10px 12px;border-bottom:1px solid var(--border)}
+#r50Body .phs small{grid-column:1/-1}
+#r50Body .phs button{position:relative;aspect-ratio:1;min-height:0;padding:0;overflow:hidden;border:2px solid var(--border2);font-size:13px;font-weight:400;line-height:1.35}
+#r50Body .phs img{width:100%;height:100%;object-fit:cover;display:block}
+#r50Body .phs .on{border:3px solid #22a55b}
+#r50Body .phs .on::after{content:'✓';position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#22a55b;color:#fff;display:grid;place-items:center;font-weight:700}
+#r50Body .phs span{position:absolute;inset:auto 0 0 0;background:rgba(15,20,28,.85);color:#fff;font-size:12px;padding:2px}
+#r50Body .phs .nw span{background:#22a55b}
+#r50Body .phs .ot img{opacity:.35}
+#r50Body .phs .add{border-style:dashed}
+#r50Body:has(.phs) .ls{max-height:44vh}
+#r50Body:has(.phs) #r50Svg svg{max-height:18vh}
+@media(max-width:640px){#r50Body .r:has(button){grid-template-columns:1fr 1fr 1fr}#r50Body .r:has(button) label{grid-column:1/-1;min-height:34px}}
+@media(max-width:640px){
+  #poOverlay .po-it,#poOverlay .po-it-head{grid-template-columns:22px minmax(0,1fr) 46px 56px 80px!important}
+  #poOverlay .po-pane-h{flex-wrap:wrap}
+  #poOverlay .po-pane-tools{flex-wrap:wrap}
+}
 `}));
 </script>
 </body>
