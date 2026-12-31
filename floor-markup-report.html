@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Floor Markup Report · rev 56</title>
+<title>Floor Markup Report · rev 57</title>
 <!-- pdf.js 3.11.174 (Apache-2.0) ฝังในไฟล์ เพื่อให้ใช้งานได้แม้ไม่มีเน็ต/CDN ถูกบล็อก -->
 <script>
 /**
@@ -764,7 +764,7 @@ input.ro{opacity:.75;pointer-events:none}
 <header class="hd">
   <div class="logo">
     <svg viewBox="0 0 24 24" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" fill="#2f9c83"/><rect x="13" y="1" width="10" height="10" rx="2" fill="#a8161d"/><rect x="1" y="13" width="10" height="10" rx="2" fill="#ed1c24"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#a7a9ac"/></svg>
-    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 56</span>
+    <span class="lg-t">Markup <b>Report</b></span> <span class="rev-tag">rev 57</span>
   </div>
   <div class="hd-fields">
     <div class="fld" style="display:none"><input id="poArea" type="number" value="" oninput="onPoAreaChange()"></div>
@@ -6539,7 +6539,7 @@ renderList();
 updateSideTitle();
 
 // ════════════════ rev 1 ════════════════
-const APP_REV='rev 56';
+const APP_REV='rev 57';
 
 // ── 2) ดักข้อผิดพลาด: แสดงแถบแจ้งเตือน แทนการพังเงียบ ──
 const ErrTrap=(()=>{
@@ -13238,7 +13238,7 @@ async function r56Scan(from){ // from = จำนวนแผ่นเดิม 
     r56On=true; await scanPlan();
     if(pdfDoc!==doc||!scanResult)return;
     if(!from&&drawQty.length&&r56Last&&!markups.length&&JSON.stringify(drawQty)===r56Last.q){   // เลือกผิดไฟล์แล้วเลือกใหม่ ยังไม่ได้แก้อะไร → ล้างค่าของแบบก่อน
-      drawQty=[]; Object.keys(r56Last.f).forEach(p=>{ if(pageFloors[p]===r56Last.f[p])delete pageFloors[p]; });
+      poItems.forEach(it=>{ if(it.src){ it.src=''; it.pq={}; } }); drawQty=[]; Object.keys(r56Last.f).forEach(p=>{ if(pageFloors[p]===r56Last.f[p])delete pageFloors[p]; });
     }
     if(xlRows||(!from&&drawQty.length)){ msg='สแกนแบบเสร็จแล้ว · ตารางปริมาณรายชั้นมีตัวเลขอยู่ก่อน จึงไม่แทนที่ให้ ถ้าเปลี่ยนแบบ กด "อ่านตัวเลขจากแบบ" ที่ 📊 ปริมาณรายชั้น'; return; }
     r56Prog('กำลังใส่เลขชั้นและปริมาณ');
@@ -13310,6 +13310,19 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
   #poOverlay .po-pane-tools{flex-wrap:wrap}
 }
 `}));
+// ══════ rev 57: นำเข้า BOQ หลังอ่านแบบแล้ว → ผูกรายการใหม่กับตัวเลขที่อ่านไว้ ไม่ต้องสแกนซ้ำ ══════
+poApplyParsed=(function(prev){ return function(){
+  const old=new Map(poItems.map(it=>[it,!!it.src||pqHas(it)])), auto=r56Last&&JSON.stringify(drawQty)===r56Last.q;
+  const r=prev.apply(this,arguments);
+  if(!drawQty.some(d=>d.auto)||poItems.every(it=>old.has(it)))return r;
+  const src=new Map(poItems.map(it=>[it,it.src]));
+  r28Groups(); r36Groups(); r28Relink();
+  poItems.forEach(it=>{ if(old.get(it))it.src=src.get(it); else if(!it.src&&!pqHas(it))it.src=pqGuessSrc(it)||''; });   // รายการเดิมที่ผูกหรือกรอกไว้ ไม่แตะ
+  pqSyncSrc(); if(auto)r56Last.q=JSON.stringify(drawQty);
+  renderProgress(); try{ renderPgSum(); }catch(_){}
+  Autosave.mark();
+  return r;
+}; })(poApplyParsed);
 </script>
 </body>
 </html>
